@@ -19,3 +19,11 @@ Se activa como máximo una vez por minuto (la alerta llega 3 veces por cada cana
 - Si el teléfono no tiene el tono «Over the Horizon», elegir otro en la acción «Reproducir sonido».
 - Probarla con la alerta de prueba (Actions → Run workflow con «prueba»).
 - Ojo: deja los volúmenes al máximo; después de la venta hay que bajarlos a mano.
+
+## Segunda macro: «Omar Courtz - detener alarma»
+Enlace (vence el 28-dic-2026): https://macrodroidlink.com/m/yBQvY_FyE9m3
+
+**Para apagar la alarma: presionar el botón de BAJAR volumen.** Corta la alarma, para el sonido, apaga la linterna
+y deja los volúmenes normales (alarma y timbre 60 %, multimedia 40 %). Solo actúa si la alarma sonó en los últimos
+5 minutos; el resto del tiempo el botón de volumen funciona como siempre. Si no hace nada, la alarma se apaga sola
+en poco más de un minuto.
