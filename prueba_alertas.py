@@ -1,150 +1,196 @@
 """
 Prueba de las alertas sin internet ni envíos reales: simula cambios sobre el formato real de
 cada fuente y comprueba qué mensaje saldría.  Uso:  python prueba_alertas.py
+Cuenta aparte las ALARMAS (mensajes con «ENTRA AHORA», los que hacen sonar MacroDroid) y los demás avisos.
 """
-import sys, re
+import sys
 sys.argv = [sys.argv[0], "--dry"]
 import monitor as m
 
 sent = []
-m.send = lambda text, urgent=False, link=None: sent.append((urgent, text.splitlines()[0], link))
+m.send = lambda text, urgent=False, link=None: sent.append(("ENTRA AHORA" in text, text, link))
 m.time.sleep = lambda s: None
 m.send_photos = lambda imgs, caption, referer=None, link=None: imgs and sent.append(
-    (False, f"[{len(imgs)} imagen(es)] " + caption.splitlines()[0], link))
+    (False, f"[{len(imgs)} imagen(es)] " + caption, link))
 S = {}          # estado general (páginas de evento que se siguen)
 html = '<img src="assets/BannerTour_03.webp"><img src="assets/icon-x.svg"><img src="assets/cursor-tour.png">'
-
-DATES = '''const tourDatesLATAM = [
-  { "date": "FEB 12", "city": "BOGOTÁ, COLOMBIA", "venue": "El Corazón de Bogotá Arena", "status": "coming", labelStatus: "newdate" },
-  { "date": "FEB 19", "city": "CARACAS, VENEZUELA", "venue": "Poliedro de Caracas", "status": "coming", labelStatus: "newdate" }
-];
-const tourDatesOUSIPASS = [
-  { date: "SEP 11", city: "MIAMI, FL", url: "https://vip.porsimanananoestoy.com/event/x", labelStatus: "newtickets" }
-];'''
-
-def check(name, expected_urgent_count, expected_normal_count):
-    urg = sum(1 for u, *_ in sent if u)
-    nor = sum(1 for u, *_ in sent if not u)
-    ok = (urg, nor) == (expected_urgent_count, expected_normal_count)
-    print(("OK   " if ok else "FALLA") + f" {name}: {urg} urgentes, {nor} normales"
-          + "".join(f"\n       {'!' if u else '-'} {t} | {l}" for u, t, l in sent))
-    sent.clear()
-    return ok
-
 results = []
+
+
+def check(name, alarms, others, must=(), must_not=()):
+    a = sum(1 for al, *_ in sent if al)
+    o = sum(1 for al, *_ in sent if not al)
+    allt = "\n".join(t for _, t, _ in sent)
+    miss = [w for w in must if w not in allt]
+    bad = [w for w in must_not if w in allt]
+    ok = (a, o) == (alarms, others) and not miss and not bad
+    print(("OK   " if ok else "FALLA") + f" {name}: {a} alarmas, {o} avisos"
+          + (f"\n       falta: {miss}" if miss else "") + (f"\n       sobra: {bad}" if bad else "")
+          + "".join(f"\n       {'!' if al else '-'} " + t.replace("\n", "\n         ") for al, t, _ in sent))
+    sent.clear()
+    results.append(ok)
+
+
+def entry(date, city, venue, status="coming", label="newdate", **extra):
+    more = "".join(f', {k}: "{v}"' for k, v in extra.items())
+    return f'  {{ date: "{date}", city: "{city}", venue: "{venue}", status: "{status}"{more}, labelStatus: "{label}" }}'
+
+
+def js_of(*latam, ousi=()):
+    return ("const tourDatesLATAM = [\n" + ",\n".join(latam) + "\n];\nconst tourDatesOUSIPASS = [\n"
+            + ",\n".join(ousi or [entry("SEP 11", "MIAMI, FL", "Kaseya Center", "soldout", "soldout")]) + "\n];")
+
+
+BOG = lambda **k: entry("FEB 12", "BOGOTÁ, COLOMBIA", "El Corazón de Bogotá Arena", **k)
+CDMX = lambda **k: entry("JAN 15", "CDMX, MÉXICO", "Palacio de los Deportes", **k)
+ASU = entry("APR 03", "ASUNCIÓN, PARAGUAY", "Arena Asunción")
+CCS = lambda **k: entry("FEB 19", "CARACAS, VENEZUELA", "Poliedro de Caracas", **k)
+REG = "http://ousioficial.com/registro-tour"
 off = m.SOURCES[0]
 
-# 1. Página oficial: línea base, sin cambios, luego Bogotá en preventa, luego Caracas en preventa
+# 1. EL CASO REAL DEL 21-DIC: Caracas pasa a REGÍSTRATE, otras ciudades a «VENTA 22 DIC» y a TICKETS
 st = {"seen": [], "fails": 0, "warned": False, "baseline": False}
-js = DATES
+js = js_of(BOG(), CDMX(), ASU, CCS())
 m.fetch_dates = lambda: (html, js)
-m.check_dates(off, st, S); results.append(check("oficial: línea base no avisa", 0, 0))
-m.check_dates(off, st, S); results.append(check("oficial: sin cambios no avisa", 0, 0))
-js = DATES.replace('"BOGOTÁ, COLOMBIA", "venue": "El Corazón de Bogotá Arena", "status": "coming"',
-                   '"BOGOTÁ, COLOMBIA", "venue": "El Corazón de Bogotá Arena", "status": "presale", "url": "https://x.co/bog"')
-m.check_dates(off, st, S); results.append(check("oficial: Bogotá abre preventa = señal normal", 0, 1))
-js = js.replace('"Poliedro de Caracas", "status": "coming"',
-                '"Poliedro de Caracas", "status": "presale", "url": "https://maketicket.online/evento.html?id=omar"')
-m.check_dates(off, st, S); results.append(check("oficial: Caracas en PREVENTA = ¡YA! x3", 3, 0))
-js = js.replace('"Poliedro de Caracas"', '"Poliedro de Caracas (nuevo recinto)"')
-m.check_dates(off, st, S); results.append(check("oficial: cambio posterior en Caracas = un aviso, no repite el ¡YA!", 1, 0))
+m.check_dates(off, st, S); check("oficial: línea base no avisa", 0, 0)
+m.check_dates(off, st, S); check("oficial: sin cambios no avisa", 0, 0)
+js = js_of(BOG(status="onsale", saleDate="22 DIC"),
+           CDMX(status="tickets", label="newtickets", url="https://www.ticketmaster.com.mx/event/1400658BC7CFBA06"),
+           CCS(status="register", url=REG))
+m.check_dates(off, st, S)
+check("REAL 21-dic: registro en Caracas = aviso claro SIN alarma + resumen de otras ciudades", 0, 2,
+      must=["CAMBIO en Caracas (abrieron el REGISTRO; todavía NO es la venta)",
+            "Botón: COMING SOON → REGÍSTRATE", f"Enlace: (ninguno) → {REG}",
+            "BOGOTÁ, COLOMBIA (FEB 12): Botón: COMING SOON → VENTA 22 DIC",
+            "CDMX, MÉXICO (JAN 15): Botón: COMING SOON → TICKETS",
+            "ASUNCIÓN, PARAGUAY (APR 03): ya no aparece"],
+      must_not=["Etiqueta"])
+
+# 2. Lo que puede venir para Caracas, paso a paso
+js = js_of(BOG(status="onsale", saleDate="22 DIC"), CCS(status="onsale", saleDate="15 ENE", url=REG))
+m.check_dates(off, st, S)
+check("Caracas: anuncian fecha de venta (y quitan CDMX) = aviso con la fecha, sin alarma", 0, 2,
+      must=["CAMBIO en Caracas (anunciaron la fecha de venta: 15 ENE)", "Botón: REGÍSTRATE → VENTA 15 ENE"])
+js = js_of(BOG(status="onsale", saleDate="22 DIC"), CCS(status="presale"))
+m.check_dates(off, st, S)
+check("Caracas: botón PRE-SALE sin enlace = aviso «por abrir», sin alarma", 0, 1,
+      must=["botón PRE-SALE visible, todavía sin enlace", "VENTA 15 ENE → PRE-SALE (sin enlace todavía)"])
+js = js_of(BOG(status="onsale", saleDate="22 DIC"), CCS(status="presale", url="https://maketicket.online/omar"))
+m.check_dates(off, st, S)
+check("Caracas: PRE-SALE con enlace = ¡YA! x3", 3, 0,
+      must=["Abrió la PREVENTA de Caracas", "Botón: PRE-SALE (sin enlace todavía) → PRE-SALE"])
+js = js_of(BOG(status="onsale", saleDate="22 DIC"), CCS(status="presale", url="https://maketicket.online/omar",
+                                                       label="lowtickets"))
+m.check_dates(off, st, S)
+check("Caracas: solo cambia la etiqueta después = aviso, no repite la alarma", 0, 1,
+      must=["CAMBIO en Caracas (cambió etiqueta)", "Etiqueta: NEW DATE → LOW TICKETS"])
+js = js_of(BOG(status="onsale", saleDate="22 DIC"), CCS(status="tickets", url="https://maketicket.online/omar"))
+m.check_dates(off, st, S)
+check("Caracas: después de la preventa abre la venta general = ¡YA! x3", 3, 0, must=["Abrió la VENTA de Caracas"])
+js = js_of(BOG(status="onsale", saleDate="22 DIC"), CCS(status="soldout", label="soldout"))
+m.check_dates(off, st, S)
+check("Caracas: se agota = aviso", 0, 1, must=["CAMBIO en Caracas (AGOTADO)"])
 
 st2 = {"seen": [], "fails": 0, "warned": False, "baseline": False}
-js = DATES
+js = js_of(BOG(), CCS())
 m.check_dates(off, st2, S); sent.clear()
-js = DATES.replace('"Poliedro de Caracas", "status": "coming", labelStatus: "newdate"',
-                   '"Poliedro de Caracas", "status": "coming", labelStatus: "newvenue"')
-m.check_dates(off, st2, S); results.append(check("oficial: Caracas cambia etiqueta sin enlace = aviso urgente único", 1, 0))
-js = js.replace('"FEB 19", "city": "CARACAS, VENEZUELA"', '"FEB 20", "city": "CARACAS, VENEZUELA"')
-m.check_dates(off, st2, S); results.append(check("oficial: Caracas cambia de día = un solo aviso urgente", 1, 0))
+js = js_of(BOG(), entry("FEB 20", "CARACAS, VENEZUELA", "Poliedro de Caracas"))
+m.check_dates(off, st2, S)
+check("Caracas: cambia de día = un solo aviso con antes → ahora", 0, 1, must=["Fecha: FEB 19 → FEB 20"],
+      must_not=["DESAPARECIÓ"])
+js = js_of(BOG())
+m.check_dates(off, st2, S)
+check("Caracas: desaparece de la lista = aviso", 0, 1, must=["DESAPARECIÓ"])
+js = js_of(BOG(), CCS(status="vip"))
+m.check_dates(off, st2, S)
+check("Caracas: estado que la página no conoce = aviso para revisar", 0, 1, must=["estado nuevo «vip»"])
 
-# 2. Boletera renderizada (MakeTicket): línea base, ruido, aparece el evento, cambia la cuenta regresiva
+# 3. Imagen y texto nuevos en la página oficial
+html2 = html + '<img src="assets/Caracas-preventa.webp">'
+m.fetch_dates = lambda: (html2, js)
+m.check_dates(off, st2, S)
+check("oficial: imagen nueva = se manda la imagen", 0, 1)
+html3 = html2 + "<section><h2>VENEZUELA: PREVENTA EXCLUSIVA PARA OUSI FANS</h2></section>"
+m.fetch_dates = lambda: (html3, js)
+m.check_dates(off, st2, S)
+check("oficial: texto nuevo = aviso con el texto", 0, 1, must=["PREVENTA EXCLUSIVA PARA OUSI FANS"])
+
+# 4. Boletera (MakeTicket): aparecer en la cartelera NO suena; primero se abre la página del evento
 mk = next(s for s in m.SOURCES if s["name"] == "MakeTicket")
 st = {"seen": [], "fails": 0, "warned": False, "baseline": False}
 base_text = "Cartelera\nEl Cascanueces\nGod Save The Queen"
 base_links = [("El Cascanueces", "https://maketicket.online/el-cascanueces.html")]
-m.check_page(mk, st, base_text, base_links, S); results.append(check("boletera: línea base sin artista no avisa", 0, 0))
-m.check_page(mk, st, base_text + "\nCena de Navidad", base_links + [("Cena", "https://maketicket.online/evento.html?id=cena")], S)
-results.append(check("boletera: evento ajeno nuevo no avisa", 0, 0))
+m.check_page(mk, st, base_text, base_links, S); check("boletera: línea base sin artista no avisa", 0, 0)
+m.check_page(mk, st, base_text + "\nCena", base_links + [("Cena", "https://maketicket.online/evento.html?id=cena")], S)
+check("boletera: evento ajeno nuevo no avisa", 0, 0)
 ev = [("⏳ QUEDAN 9 DÍAS\n19 FEB 2027\nOmar Courtz · Por Si Mañana No Estoy\nPoliedro",
        "https://maketicket.online/evento.html?id=omar-courtz-psmne&utm_source=ig")]
 m.check_page(mk, st, base_text + "\nOmar Courtz · Por Si Mañana No Estoy", base_links + ev, S)
-results.append(check("boletera: aparece Omar Courtz = ¡YA! x3", 3, 0))
-ev2 = [(ev[0][0].replace("9 DÍAS", "8 DÍAS"), ev[0][1].replace("utm_source=ig", "utm_source=fb"))]
-m.check_page(mk, st, base_text + "\nOmar Courtz · Por Si Mañana No Estoy", base_links + ev2, S)
-results.append(check("boletera: cambia la cuenta regresiva o el utm = no repite", 0, 0))
-m.check_page(mk, st, base_text + "\nOmar Courtz · Por Si Mañana No Estoy\nOmar Courtz · SEGUNDA FECHA 20 FEB",
-             base_links + ev2 + [("Omar Courtz 20 feb", "https://maketicket.online/evento.html?id=omar-courtz-2")])
-results.append(check("boletera: segunda fecha después = aviso normal, no ¡YA!", 0, 1))
+check("boletera: aparece Omar Courtz = todavía no avisa (va a confirmar la página)", 0, 0)
+url = "https://maketicket.online/evento.html?id=omar-courtz-psmne"
+tr = S["tracked"][url]
+page = ("Omar Courtz · Por Si Mañana No Estoy\nViernes 19 de febrero 2027 · Puertas 6:00 pm\nPoliedro de Caracas\n"
+        "PRECIOS\nROYALTY\nREF165\nBOHEMIAN\nREF132\nVENTAS EN PAUSA\nQuedan 9 días\n09 : 12 : 33")
+m.check_tracked_page(url, tr, page, ["https://cdn.x/afiche.jpg"], S, ["Inicio", "Nosotros"])
+check("evento: página sin botón de compra = aviso «todavía sin venta», SIN alarma", 0, 2,
+      must=["apareció el evento de Omar Courtz, todavía SIN venta abierta", "ventas en pausa"])
+m.check_tracked_page(url, tr, page.replace("9 días", "8 días").replace("09 : 12", "08 : 59"),
+                     ["https://cdn.x/afiche.jpg"], S, ["Inicio"])
+check("evento: solo cambia la cuenta regresiva = no avisa", 0, 0)
+m.check_tracked_page(url, tr, page.replace("REF165", "REF170") + "\nZona Pista: $45",
+                     ["https://cdn.x/afiche.jpg", "https://cdn.x/mapa-poliedro.png"], S, ["Inicio"])
+check("evento: cambia un precio, sale otra zona y el mapa = aviso con antes → ahora + imagen", 0, 2,
+      must=["ROYALTY: REF165 → REF170", "Nuevo: Zona Pista: $45", "parece el MAPA", "precios"])
+m.check_tracked_page(url, tr, page.replace("REF165", "REF170").replace("VENTAS EN PAUSA", "COMPRAR")
+                     + "\nZona Pista: $45", [], S, ["Inicio", "COMPRAR"])
+check("evento: aparece el botón COMPRAR = ¡YA! x3 con lo que cambió", 3, 0,
+      must=["botón de compra («COMPRAR»)", "VENTAS EN PAUSA → COMPRAR"])
+m.check_tracked_page(url, tr, page.replace("VENTAS EN PAUSA", "COMPRAR") + "\nROYALTY: AGOTADO", [], S, ["COMPRAR"])
+check("evento: se agota una zona = aviso, no repite la alarma", 0, 1, must=["⛔"])
 
-# 3. API JSON (Ticketplate)
+# 5. Boletera cuyo evento ya sale con botón de compra = ¡YA!; con «próximamente» y botón = aviso fuerte
 tp = next(s for s in m.SOURCES if s["name"] == "Ticketplate")
 st = {"seen": [], "fails": 0, "warned": False, "baseline": False}
 api = [("Gabo Ruiz 2026-12-20 Barquisimeto ||| {}", "https://ticketplate.com/gabo-ruiz")]
-m.check_page(tp, st, "", api, S); results.append(check("API: línea base no avisa", 0, 0))
-m.check_page(tp, st, "", api + [('Omar Courtz - Por Si Mañana No Estoy 2027-02-19 Caracas ||| {"artists":[{"name":"Omar Courtz"}]}',
+m.check_page(tp, st, "", api, S); check("API: línea base no avisa", 0, 0)
+m.check_page(tp, st, "", api + [('Omar Courtz - Por Si Mañana No Estoy 2027-02-19 Caracas ||| {}',
                                  "https://ticketplate.com/omar-courtz-2702192000")], S)
-results.append(check("API: aparece Omar Courtz = ¡YA! x3", 3, 0))
+check("API: aparece Omar Courtz = espera a confirmar", 0, 0)
+u2 = "https://ticketplate.com/omar-courtz-2702192000"
+m.check_tracked_page(u2, S["tracked"][u2], "Omar Courtz\nPoliedro\nGeneral $40", [], S, ["Comprar entradas"])
+check("API: su página ya tiene «Comprar entradas» = ¡YA! x3", 3, 0)
+m.track(S, "https://ticketplate.com/otro-omar", "Ticketplate", verify=True)
+m.check_tracked_page("https://ticketplate.com/otro-omar", S["tracked"]["https://ticketplate.com/otro-omar"],
+                     "Omar Courtz\nPróximamente", [], S, ["Comprar"])
+check("API: botón Comprar pero dice «próximamente» = aviso fuerte sin alarma", 0, 1, must=["No puedo confirmar"])
 
-# 4. Tienda VIP: un evento de otra ciudad no avisa; uno de Caracas sí
+# 6. Tienda VIP: un evento de otra ciudad no avisa; uno de Caracas se confirma
 vip = next(s for s in m.SOURCES if s["name"].startswith("Tienda VIP"))
 st = {"seen": [], "fails": 0, "warned": False, "baseline": False}
-m.check_page(vip, st, "VIP Experiences " * 10, []); sent.clear()
-m.check_page(vip, st, "VIP Experiences " * 10, [("Ousi Pass - Bogotá", "https://vip.porsimanananoestoy.com/event/bogota-1")])
-results.append(check("VIP: Ousi Pass de otra ciudad no avisa", 0, 0))
-m.check_page(vip, st, "VIP Experiences " * 10, [("Ousi Pass - Caracas, Venezuela", "https://vip.porsimanananoestoy.com/event/caracas-1")])
-results.append(check("VIP: Ousi Pass de Caracas = ¡YA! x3", 3, 0))
+m.check_page(vip, st, "VIP Experiences " * 10, [], S); sent.clear()
+m.check_page(vip, st, "VIP Experiences " * 10, [("Ousi Pass - Bogotá", "https://vip.porsimanananoestoy.com/event/bog")], S)
+check("VIP: Ousi Pass de otra ciudad no avisa", 0, 0)
+m.check_page(vip, st, "VIP Experiences " * 10, [("Ousi Pass - Caracas", "https://vip.porsimanananoestoy.com/event/ccs")], S)
+check("VIP: Ousi Pass de Caracas = se sigue para confirmar", 0, 0)
+results.append("https://vip.porsimanananoestoy.com/event/ccs" in S["tracked"])
 
-# 5. Bloqueos: 5 fallas seguidas = un solo aviso; al volver = aviso de recuperación
+# 7. Bloqueos: 5 fallas seguidas = un solo aviso; al volver = aviso de recuperación
 st = {"seen": [], "fails": 0, "warned": False, "baseline": True}
 for _ in range(7):
     m.mark_fail(mk, st, "HTTP 403", first_cycle=False)
-results.append(check("bloqueo: 7 fallas = un solo aviso", 0, 1))
-m.mark_ok(mk, st); results.append(check("bloqueo: vuelve a cargar = aviso de recuperación", 0, 1))
+check("bloqueo: 7 fallas = un solo aviso", 0, 1)
+m.mark_ok(mk, st); check("bloqueo: vuelve a cargar = aviso de recuperación", 0, 1)
 
-# 6. Páginas de evento que se siguen: precios, mapa, fechas e imágenes
-tracked = S.get("tracked", {})
-results.append(check("seguimiento: se siguen el enlace oficial y los eventos nuevos de las boleteras", 0, 0)
-               if {"https://maketicket.online/evento.html?id=omar",
-                   "https://maketicket.online/evento.html?id=omar-courtz-psmne",
-                   "https://ticketplate.com/omar-courtz-2702192000"} <= set(tracked) else
-               (print("FALLA seguimiento:", sorted(tracked)) or False))
-url = "https://maketicket.online/evento.html?id=omar-courtz-psmne"
-tr = {"source": "MakeTicket", "lines": [], "imgs": [], "baseline": False, "fails": 0}
-page = ("Omar Courtz · Por Si Mañana No Estoy\nViernes 19 de febrero 2027 · Puertas 6:00 pm\nPoliedro de Caracas\n"
-        "PREVENTA PRÓXIMAMENTE\nQuedan 9 días\n09 : 12 : 33\nInicio\nNosotros")
-m.check_tracked_page(url, tr, page, ["https://cdn.x/afiche.jpg"])
-results.append(check("evento: primera visita = resumen + afiche", 0, 2))
-m.check_tracked_page(url, tr, page.replace("Quedan 9 días", "Quedan 8 días").replace("09 : 12 : 33", "08 : 59 : 01"),
-                     ["https://cdn.x/afiche.jpg"])
-results.append(check("evento: solo cambia la cuenta regresiva = no avisa", 0, 0))
-page2 = page + "\nZona VIP: $120\nZona General: $45\nPreventa: lunes 5 de enero 10:00 am"
-m.check_tracked_page(url, tr, page2, ["https://cdn.x/afiche.jpg", "https://cdn.x/mapa-poliedro.png"])
-results.append(check("evento: salen precios, fecha de preventa y mapa = texto nuevo + imagen nueva", 0, 2))
-m.check_tracked_page(url, tr, page2 + "\nZona VIP: AGOTADO", ["https://cdn.x/afiche.jpg", "https://cdn.x/mapa-poliedro.png"])
-results.append(check("evento: se agota una zona = aviso", 0, 1))
-
-# 7. Imagen nueva en la página oficial de la gira (afiche con fecha de venta, por ejemplo)
-html = html + '<img src="assets/Caracas-preventa.webp">'
-m.check_dates(off, st2, S)
-results.append(check("oficial: imagen nueva en la página = se manda la imagen", 0, 1))
-html = html + "<section><h2>VENEZUELA: PREVENTA EXCLUSIVA PARA OUSI FANS</h2></section>"
-m.check_dates(off, st2, S)
-results.append(check("oficial: texto nuevo en la página (no solo fechas) = aviso", 0, 1))
-
-# 8. Formato real de MakeTicket: la etiqueta en una línea y el precio en la siguiente
-tr = {"source": "MakeTicket", "lines": [], "imgs": [], "baseline": False, "fails": 0}
-real = ("PRECIOS\nCategorías y precios\nROYALTY\nREF165\nBOHEMIAN\nREF132\n2 FECHAS DISPONIBLES\n"
-        "Caracas\n19 FEB 2027 · POLIEDRO DE CARACAS · 8:00 PM\nVENTAS EN PAUSA")
-m.check_tracked_page(url, tr, real, []); sent.clear()
-m.check_tracked_page(url, tr, real.replace("REF165", "REF170").replace("VENTAS EN PAUSA", "COMPRAR"), [])
-nuevo = [t for _, t, _ in sent]
-results.append(check("evento real: cambia un precio y se abre la venta = un aviso", 0, 1))
-m.check_tracked_page(url, tr, real.replace("2 FECHAS", "3 FECHAS"), [])
-results.append(check("evento real: el número de fechas disponibles no cuenta como novedad", 0, 0))
-fl = m.page_lines(real.replace("REF165", "REF170"))
-results.append(check("evento real: el precio llega con su etiqueta (ROYALTY → REF170)", 0, 0)
-               if "ROYALTY → REF170" in fl.values() else (print("FALLA etiqueta:", list(fl.values())) or False))
+# 8. Detalles del lector
+fl = m.page_lines("ROYALTY\nREF170\n2 FECHAS DISPONIBLES")
+results.append("ROYALTY → REF170" in fl.values() and not any("FECHAS" in v for v in fl.values()))
+print(("OK   " if results[-1] else "FALLA") + " lector: precio con su etiqueta y sin cupos")
+results.append(m.buy_signals("Cómo comprar\nPreguntas", ["¿Cómo comprar?", "Iniciar sesión"])[0] == [])
+print(("OK   " if results[-1] else "FALLA") + " lector: «Cómo comprar» del menú no cuenta como botón de compra")
+results.append(m.tour_button({"status": "register", "url": REG}) == "REGÍSTRATE"
+               and m.tour_button({"status": "onsale", "saleDate": "22 DIC"}) == "VENTA 22 DIC"
+               and m.tour_button({"status": "tickets", "url": "x"}, "ousipass") == "OUSI PASS")
+print(("OK   " if results[-1] else "FALLA") + " lector: botones como los muestra la página oficial")
 
 print(f"\n{sum(results)}/{len(results)} pruebas bien")
 sys.exit(0 if all(results) else 1)

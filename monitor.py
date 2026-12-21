@@ -43,6 +43,26 @@ BLOCK_SIGNS = ("just a moment", "attention required", "access denied", "verify y
 
 TOUR_PAGE = "https://www.ousioficial.com/tourdates/"
 
+# Botones de compra (texto completo del botón, ya normalizado) y frases de "todavía no se vende".
+BUY = re.compile(r"(comprar|compra|buy|get tickets|comprar (ya|ahora|aqui|entradas|boletos|tickets)|"
+                 r"compra (ya|aqui|tus entradas|tus boletos)|buy (now|tickets)|anadir al carrito|agregar al carrito|"
+                 r"seleccionar (asientos|entradas|boletos|zona|ubicacion)|elegir (asientos|zona)|reservar)")
+NOT_YET = re.compile(r"proximamente|muy pronto|coming soon|ventas? en pausa|venta no disponible|no disponible|"
+                     r"registrate|lista de espera|notificarme|avisarme")
+# Lo que dice cada etiqueta de la página oficial (labelMap de dates.js).
+LABELS = {"newvenue": "NEW VENUE", "newdate": "NEW DATE", "soldout": "SOLD OUT",
+          "newtickets": "NEW TICKETS", "lowtickets": "LOW TICKETS"}
+REGION_NAMES = {"latam": "Latinoamérica", "usa": "EE. UU.", "ousipass": "Ousi Pass"}
+# Para resumir de qué trata una línea nueva de una página de evento.
+ICONS = [("⛔", "agotado", re.compile(r"agotad|sold ?out")),
+         ("🎟️", "venta", re.compile(r"preventa|pre-?sale|venta|comprar|entradas|boletos|tickets?\b")),
+         ("💲", "precios", re.compile(r"\$|usd|\bref\s?\d|\bbs\.?\s?\d|bolivares|precio|\d+[.,]\d{2}\b|€")),
+         ("🗺️", "zonas o mapa", re.compile(r"mapa|zona|sector|tribuna|pista|grada|localidad|asiento|platino|"
+                                           r"\bvip\b|general|preferencial|palco")),
+         ("📅", "fechas u horas", re.compile(r"fecha|hora|puertas|apertura|enero|febrero|marzo|lunes|martes|"
+                                            r"miercoles|jueves|viernes|sabado|domingo|\d{1,2}:\d{2}|\b[ap]\.?m\b"))]
+CHANGES = []        # primeras líneas de los avisos de cambio, para el resumen diario
+
 # kind: "dates" = archivo de fechas de la página oficial; "json" = API pública de la boletera;
 #       "render" = página que hay que abrir con navegador; "rss" = Google News.
 # role: "oficial" / "ticket" (boletera: si aparece -> ¡YA!) / "info".
@@ -115,7 +135,11 @@ def clean_href(h):
 
 
 def send(text, urgent=False, link=None):
-    """Telegram (uno o varios chats) + ntfy opcional. Devuelve True si salió por algún canal."""
+    """Telegram (uno o varios chats) + ntfy opcional. Devuelve True si salió por algún canal.
+    Solo el ¡YA! lleva «ENTRA AHORA»: es lo que hace sonar la alarma de MacroDroid."""
+    first = text.splitlines()[0] if text else ""
+    if "CAMBIO en" in first or "ENTRA AHORA" in first:
+        CHANGES.append(first if "ENTRA AHORA" not in first else "🚨 ¡YA! " + text.splitlines()[1][:150])
     if DRY:
         print("\n[DRY] " + ("URGENTE " if urgent else "") + text.replace("\n", "\n      ") + "\n", flush=True)
         return True
@@ -136,9 +160,10 @@ def send(text, urgent=False, link=None):
                 time.sleep(3)
     topic = os.environ.get("NTFY_TOPIC")
     if topic:
-        headers = {"Priority": "5" if urgent else "3",
-                   "Title": "OMAR COURTZ - YA" if urgent else "Omar Courtz",
-                   "Tags": "rotating_light" if urgent else "bell"}
+        alarm = "ENTRA AHORA" in text
+        headers = {"Priority": "5" if alarm else "4" if urgent else "3",
+                   "Title": "OMAR COURTZ - YA" if alarm else "Omar Courtz - importante" if urgent else "Omar Courtz",
+                   "Tags": "rotating_light" if alarm else "warning" if urgent else "bell"}
         if link:
             headers["Click"] = link          # tocar la notificación abre el enlace de compra
             headers["Actions"] = f"view, Abrir, {link}"
@@ -251,14 +276,24 @@ def fetch_event_page(context, url):
             page.mouse.wheel(0, 2500)
             page.wait_for_timeout(600)
         page.wait_for_timeout(1500)
-        text = page.inner_text("body")
+        text, buttons = page.inner_text("body"), []
+        # el texto de los iframes cuenta (p. ej. el formulario de registro está dentro de uno)
+        for fr in page.frames:
+            try:
+                if fr != page.main_frame:
+                    text += "\n" + fr.inner_text("body", timeout=5000)
+                buttons += fr.eval_on_selector_all(
+                    "a, button, input[type=submit], input[type=button], [role=button]",
+                    "els => els.map(e => (e.innerText || e.value || '').trim()).filter(t => t && t.length <= 40)")
+            except Exception:
+                pass
         imgs = page.evaluate("""() => {
             const big = [...document.images].filter(i => i.naturalWidth >= 300 && i.naturalHeight >= 200)
                                             .map(i => i.currentSrc || i.src);
             const og = [...document.querySelectorAll('meta[property="og:image"]')].map(m => m.content);
             return [...big, ...og].filter(u => u && u.startsWith('http'));
         }""")
-        return (resp.status if resp else 0), text, sorted({clean_href(u) for u in imgs})
+        return (resp.status if resp else 0), text, sorted({clean_href(u) for u in imgs}), sorted(set(buttons))
     finally:
         page.close()
 
@@ -338,13 +373,23 @@ def mark_fail(src, st, why, first_cycle):
         st["warned"] = True
 
 
-def track(state, url, source):
-    """Empieza a seguir la página de un evento: desde ahí avisa de precios, mapa, fechas e imágenes."""
+def track(state, url, source, verify=False):
+    """Sigue la página de un evento: desde ahí avisa de precios, mapa, fechas, imágenes y del botón de compra.
+    verify=True: acaba de aparecer en una boletera y hay que confirmar si ya vende antes de sonar la alarma.
+    Devuelve False solo si no queda cupo para seguirla."""
     tracked = state.setdefault("tracked", {})
     url = clean_href(url)
-    if url and url not in tracked and len(tracked) < 12:
-        tracked[url] = {"source": source, "lines": [], "imgs": [], "baseline": False, "fails": 0}
-        log(f"Siguiendo la página del evento: {url}")
+    if not url:
+        return False
+    if url in tracked:
+        return True
+    if len(tracked) >= 12:
+        return False
+    tracked[url] = {"source": source, "lines": [], "imgs": [], "baseline": False, "fails": 0, "v": 2}
+    if verify:
+        tracked[url]["verify"] = True
+    log(f"Siguiendo la página del evento: {url}" + (" (confirmando si ya vende)" if verify else ""))
+    return True
 
 
 # Líneas de una página de evento que traen información útil, y ruido que cambia solo (cuentas regresivas, cupos).
@@ -355,71 +400,283 @@ NOISE = re.compile(r"quedan|restan|faltan|disponibles?\b|cuenta regresiva|^[\d\s
                    r"\b\d+\s*(d|h|m|s|dias?|horas?|min(utos)?|seg(undos)?)\s*[:\d]")
 
 
-def page_lines(text):
-    """{clave: texto para mostrar} de cada línea de la página, con la línea anterior como etiqueta cuando es corta
-    (así «ROYALTY» + «REF165» llega como «ROYALTY → REF165»). Sin cuentas regresivas ni cupos."""
+def page_items(text):
+    """{clave: (etiqueta, línea)} de cada línea de la página. La etiqueta es la línea anterior, que en las
+    boleteras suele ser el nombre de la zona (ROYALTY / REF165). Sin cuentas regresivas ni cupos."""
     found, prev = {}, ""
     for raw in (l.strip() for l in text.splitlines()):
         n = norm(raw)
         if len(n) < 2 or NOISE.search(n):
             continue
-        shown = f"{prev} → {raw}" if prev and len(prev) <= 70 and len(raw) <= 60 else raw
-        found.setdefault(f"{norm(prev)[:70]} | {n[:300]}", shown[:300])
+        found.setdefault(f"{norm(prev)[:70]} | {n[:300]}", (prev[:70], raw[:300]))
         prev = raw
     return found
 
 
-def check_tracked_page(url, tr, text, imgs, state=None):
-    found = page_lines(text)
-    new_keys = [k for k in found if k not in set(tr["lines"])]
-    old_parts = {k.split(" | ", 1)[1] for k in tr["lines"]}
+def is_label(label):
+    """La línea anterior sirve de etiqueta si es un nombre corto (ROYALTY, Zona VIP), no otro precio."""
+    return bool(label) and len(label) <= 40 and topic(label)[1] != "precios"
+
+
+def is_value(raw):
+    """Un valor suelto (REF165, $45, AGOTADO), que sin su etiqueta no se entiende."""
+    return len(raw) <= 25 and ":" not in raw
+
+
+def shown(label, raw):
+    return f"{label} → {raw}" if is_label(label) and is_value(raw) else raw
+
+
+def page_lines(text):
+    """{clave: texto para mostrar}: «ROYALTY» + «REF165» llega como «ROYALTY → REF165»."""
+    return {k: shown(l, r) for k, (l, r) in page_items(text).items()}
+
+
+def topic(s):
+    n = norm(s)
+    return next(((ic, name) for ic, name, rx in ICONS if rx.search(n)), ("•", ""))
+
+
+def buy_signals(text, buttons=None):
+    """Botones de compra que muestra la página y frases de «todavía no se vende»."""
+    cands = {norm(b).strip(" !¡>→»›") for b in (buttons or [])}
+    cands |= {norm(l).strip(" !¡>→»›") for l in text.splitlines() if 0 < len(l.strip()) <= 30}
+    buy = sorted(c for c in cands if BUY.fullmatch(c))
+    wait = sorted({m.group(0) for m in NOT_YET.finditer(norm(text))})
+    return buy, wait
+
+
+def img_hint(url):
+    n = norm(urllib.parse.unquote(url.rsplit("/", 1)[-1]))
+    return (" Por el nombre del archivo, parece el MAPA." if re.search(r"mapa|map|plano|layout|seat|asiento", n) else
+            " Por el nombre del archivo, parecen los PRECIOS." if re.search(r"precio|price|tarifa", n) else "")
+
+
+def page_changes(last, items, new_keys):
+    """Qué cambió en la página, línea por línea: «ROYALTY: REF165 → REF170», «Nuevo: …», «Ya no aparece: …»."""
+    cur_parts = {k.split(" | ", 1)[1] for k in items}
+    out, used = [], set()
+    for k in new_keys:
+        label, raw = items[k]
+        prefix = k.split(" | ", 1)[0]
+        # «antes → ahora» solo cuando es el valor de una etiqueta (ROYALTY: REF165 → REF170)
+        olds = [o for o in last if prefix and o.split(" | ", 1)[0] == prefix and o not in used
+                and o.split(" | ", 1)[1] not in cur_parts and is_value(last[o][1])] \
+            if is_value(raw) else []
+        ic = topic(raw)[0] if topic(raw)[1] else topic(label)[0]
+        if olds:
+            used.add(olds[0])
+            out.append(f"{ic} {label + ': ' if is_label(label) else ''}{last[olds[0]][1]} → {raw}")
+        else:
+            out.append(f"{ic} Nuevo: {shown(label, raw)}")
+    if out:
+        for o, (label, raw) in last.items():
+            if o not in used and o.split(" | ", 1)[1] not in cur_parts:
+                out.append(f"✖️ Ya no aparece: {raw}")
+    return out
+
+
+def check_tracked_page(url, tr, text, imgs, state=None, buttons=None):
+    items = page_items(text)
+    found = {k: shown(l, r) for k, (l, r) in items.items()}
+    buy, wait = buy_signals(text, buttons)
+    known = set(tr["lines"])
+    old_parts = {k.split(" | ", 1)[1] for k in known}
     # solo las líneas que de verdad son nuevas (no las que cambiaron de vecina, p. ej. «REF170 → BOHEMIAN»)
-    new_lines = [k for k in new_keys if k.split(" | ", 1)[1] not in old_parts] or new_keys
+    new_keys = [k for k in found if k not in known and k.split(" | ", 1)[1] not in old_parts]
     new_imgs = [u for u in imgs if u not in set(tr["imgs"])]
-    tr["lines"] = sorted(set(tr["lines"]) | set(found))[-500:]
+    last = {k: tuple(v) for k, v in tr.get("last", {}).items()}
+    tr["lines"] = sorted(known | set(found))[-500:]
     tr["imgs"] = sorted(set(tr["imgs"]) | set(imgs))[-100:]
+    tr["last"] = {k: list(v) for k, v in list(items.items())[:400]}
     src = tr["source"]
-    log(f"Evento {url}: {len(found)} líneas útiles, {len(imgs)} imágenes, "
-        f"{len(new_lines)} líneas y {len(new_imgs)} imágenes nuevas")
+    log(f"Evento {url}: {len(found)} líneas, {len(imgs)} imágenes, {len(new_keys)} líneas y "
+        f"{len(new_imgs)} imágenes nuevas; compra={buy} espera={wait}")
     if not tr["baseline"]:
-        tr["baseline"] = True
-        # el resumen se lee como la página: cada línea sola, sin los párrafos largos
+        tr["baseline"], tr["buy"] = True, buy
+        if tr.pop("quiet", False):          # se volvió a leer con el lector nuevo: sin avisos repetidos
+            return
         plain = list(dict.fromkeys(l.strip() for l in text.splitlines()
                                    if 1 < len(l.strip()) <= 200 and not NOISE.search(norm(l))))
-        send(f"📋 Información del evento ({src}):\n👉 {url}\n\n"
-             + ("\n".join(plain[:45]) or "Todavía no muestra precios ni detalles.")
-             + "\n\nTe aviso apenas cambie algo (precios, zonas, mapa, fechas).", link=url)
+        summary = "\n".join(plain[:40]) or "Todavía no muestra precios ni detalles."
+        if tr.pop("verify", False):
+            tr.pop("verify_warned", None)
+            if buy and not wait:
+                tr["fired"] = True
+                send_go(f"🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nOmar Courtz apareció en {src} y la página YA tiene botón de "
+                        f"compra («{buy[0].upper()}»).\n👉 {url}\n\nLo que dice la página:\n{summary}", url)
+            elif buy:
+                send(f"🟠 CAMBIO en {src} (apareció Omar Courtz; hay botón «{buy[0].upper()}» pero la página también "
+                     f"dice «{wait[0]}»)\nNo puedo confirmar que ya venda: ábrela tú ya.\n👉 {url}\n\n"
+                     f"Lo que dice la página:\n{summary}", urgent=True, link=url)
+            else:
+                send(f"🟠 CAMBIO en {src} (apareció el evento de Omar Courtz, todavía SIN venta abierta)\n"
+                     f"No hay botón de compra" + (f"; la página dice «{wait[0]}»" if wait else "") + ".\n"
+                     f"La alarma sonará apenas aparezca el botón de compra.\n👉 {url}\n\n"
+                     f"Lo que dice la página:\n{summary}", urgent=True, link=url)
+        else:
+            send(f"📋 Información del evento ({src}):\n👉 {url}\n\n{summary}"
+                 "\n\nTe aviso apenas cambie algo (precios, zonas, mapa, fechas, botón de compra).", link=url)
         send_photos(imgs, f"📋 Imágenes del evento ({src}): afiche, mapa o precios.\n👉 {url}", referer=url, link=url)
         return
-    if new_lines:
-        send(f"🆕 Nueva información del evento ({src}):\n👉 {url}\n\n"
-             + "\n".join("• " + found[k] for k in new_lines[:25]), link=url)
+    newly_buy = [b for b in buy if b not in tr.get("buy", [])]
+    tr["buy"] = sorted(set(tr.get("buy", [])) | set(buy))
+    changes = page_changes(last, items, new_keys)
+    what = ("\n\nQué cambió:\n" + "\n".join(changes[:25])) if changes else ""
+    if newly_buy and not wait and not tr.get("fired"):
+        tr["fired"] = True
+        send_go(f"🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nApareció el botón de compra («{newly_buy[0].upper()}») en la página "
+                f"del evento ({src}).\n👉 {url}{what}", url)
+    elif newly_buy:
+        send(f"🟠 CAMBIO en la página del evento ({src}: apareció el botón «{newly_buy[0].upper()}»"
+             + (f", pero también dice «{wait[0]}»" if wait else "") + ")\nRevísala ya.\n👉 " + url + what,
+             urgent=True, link=url)
+    elif changes:
+        topics = list(dict.fromkeys(topic(c)[1] for c in changes if topic(c)[1]))
+        send(f"🆕 CAMBIO en la página del evento ({src}" + (f": {', '.join(topics)}" if topics else "") + ")\n"
+             f"👉 {url}{what}", link=url)
     if new_imgs:
-        send_photos(new_imgs, f"🆕 Imagen nueva del evento ({src}): puede ser el mapa, los precios o el afiche.\n👉 {url}",
-                    referer=url, link=url)
+        send_photos(new_imgs, f"🆕 CAMBIO en la página del evento ({src}): imagen nueva.{img_hint(new_imgs[0])}"
+                              f" Puede ser el mapa, los precios o el afiche.\n👉 {url}", referer=url, link=url)
 
 
 def check_tracked(context, state):
     for url, tr in list(state.get("tracked", {}).items()):
         try:
-            status, text, imgs = fetch_event_page(context, url)
+            status, text, imgs, buttons = fetch_event_page(context, url)
             if status >= 400 or any(b in norm(text[:3000]) for b in BLOCK_SIGNS):
                 raise RuntimeError(f"bloqueo o error HTTP {status}")
-            check_tracked_page(url, tr, text, imgs, state)
+            check_tracked_page(url, tr, text, imgs, state, buttons)
             if tr.get("warned"):
                 send(f"✅ La página del evento volvió a cargar: {url}")
             tr["fails"], tr["warned"] = 0, False
         except Exception as e:
             tr["fails"] = tr.get("fails", 0) + 1
             log(f"Evento {url}: NO CARGÓ ({str(e)[:100]})")
-            if tr["fails"] >= FAILS_BEFORE_WARNING and not tr.get("warned"):
+            if tr.get("verify") and not tr.get("verify_warned"):
+                tr["verify_warned"] = True
+                send(f"🟠 CAMBIO en {tr['source']} (apareció Omar Courtz, pero no pude abrir su página: puede ser "
+                     f"fila virtual o un error)\nÁbrela tú ya. Sigo intentando y la alarma sonará si veo el botón "
+                     f"de compra.\n👉 {url}", urgent=True, link=url)
+            elif tr["fails"] >= FAILS_BEFORE_WARNING and not tr.get("warned"):
                 send(f"⚠️ No puedo leer la página del evento (¿fila virtual o bloqueo?). Revísala a mano:\n👉 {url}",
                      link=url)
                 tr["warned"] = True
 
 
+# ---------------------------------------------------------------- página oficial
+def tour_button(d, region=""):
+    """Lo mismo que muestra la página oficial en la columna del botón (createTourAction de dates.js)."""
+    status, url = d.get("status", ""), d.get("url", "")
+    if status in ("tickets", "presale", "register"):
+        text = ("REGÍSTRATE" if status == "register" else "PRE-SALE" if status == "presale"
+                else "OUSI PASS" if region == "ousipass" and url else "TICKETS")
+        return text if url else f"{text} (sin enlace todavía)"
+    if status == "onsale":
+        return f"VENTA {d.get('saleDate', '')}".strip()
+    if status == "soldout":
+        return "SOLD OUT"
+    if status in ("", "coming"):
+        return "COMING SOON"
+    return f"COMING SOON (estado nuevo «{status}»)"
+
+
+def button_meaning(d, region=""):
+    status, url = d.get("status", ""), d.get("url", "")
+    if status in ("presale", "tickets") and url:
+        return "la venta está abierta"
+    if status in ("presale", "tickets"):
+        return "botón de venta visible, todavía sin enlace: la venta está por abrir"
+    if status == "register":
+        return "registro abierto (formulario); todavía NO es la venta"
+    if status == "onsale":
+        return f"la venta abre el {d.get('saleDate', '?')}; todavía no se puede comprar"
+    if status == "soldout":
+        return "agotado"
+    if status in ("", "coming"):
+        return "todavía sin venta ni registro"
+    return f"estado nuevo «{status}» que la página todavía no explica"
+
+
+def entry_fields(d, region):
+    return {"Fecha": d.get("date", ""), "Ciudad": d.get("city", ""), "Recinto": d.get("venue", ""),
+            "Botón": tour_button(d, region), "Enlace": d.get("url") or "(ninguno)",
+            "Etiqueta": LABELS.get(d.get("labelStatus"), d.get("labelStatus") or "(ninguna)")}
+
+
+def entry_diff(old, new, region):
+    """«Campo: antes → ahora» de una fecha de la gira."""
+    if not old:
+        return ["Fecha nueva en la lista: " + " · ".join(v for v in entry_fields(new, region).values() if v)]
+    a, b = entry_fields(old, region), entry_fields(new, region)
+    out = [f"{k}: {a[k]} → {b[k]}" for k in b if a[k] != b[k]]
+    known = {"date", "city", "venue", "status", "url", "labelStatus", "saleDate"}
+    out += [f"{k}: {old.get(k, '(nada)')} → {new.get(k, '(nada)')}"
+            for k in sorted((set(old) | set(new)) - known) if old.get(k) != new.get(k)]
+    return out
+
+
+def report_caracas(src, st, region, old, d):
+    status, url = d.get("status", ""), d.get("url", "")
+    changes = entry_diff(old, d, region)
+    head = f"{d.get('date')} · {d.get('city')} · {d.get('venue')}" + (
+        f" ({REGION_NAMES.get(region, region)})" if region != "latam" else "")
+    what = "Qué cambió:\n" + "\n".join("• " + c for c in changes)
+    fired = st.setdefault("fired_on", [])
+    if status in ("presale", "tickets") and url and f"{region}|{status}|{url}" not in fired:
+        fired.append(f"{region}|{status}|{url}")
+        kind = ("PREVENTA" if status == "presale" else "OUSI PASS (VIP)" if region == "ousipass"
+                else "VENTA")
+        send_go(f"🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nAbrió la {kind} de Caracas en la página oficial: el botón "
+                f"«{tour_button(d, region)}» ya tiene enlace de compra.\n👉 {url}\n\n{head}\n{what}", url)
+        return
+    button_changed = not old or tour_button(old, region) != tour_button(d, region)
+    if button_changed and status == "register":
+        icon, summary = "📝", "abrieron el REGISTRO; todavía NO es la venta"
+        meaning = ("Es un formulario para dejar tus datos (nombre, país, correo, teléfono). Suele servir para "
+                   "avisar o dar acceso a la preventa, así que conviene registrarse. La alarma suena solo cuando "
+                   "aparezca el botón de compra con enlace.")
+    elif button_changed and status == "onsale":
+        icon, summary = "📅", f"anunciaron la fecha de venta: {d.get('saleDate', '?')}"
+        meaning = ("La venta abre ese día; la hora todavía no aparece. La alarma suena cuando el botón pase a "
+                   "PRE-SALE o TICKETS con enlace.")
+    elif button_changed and status in ("presale", "tickets") and not url:
+        icon, summary = "⏳", f"botón {tour_button(d, region).split(' (')[0]} visible, todavía sin enlace"
+        meaning = "La venta está por abrir: ten la página a mano. La alarma suena en cuanto le pongan el enlace."
+    elif button_changed and status in ("presale", "tickets"):
+        icon, summary = "🔁", "cambió el enlace de compra"
+        meaning = "Ya te avisé de esta venta; este es el enlace nuevo."
+    elif button_changed and status == "soldout":
+        icon, summary, meaning = "⛔", "AGOTADO", "La página oficial marca Caracas como agotado."
+    elif button_changed and status in ("", "coming"):
+        icon, summary = "🕓", "volvió a COMING SOON"
+        meaning = "Quitaron el botón anterior; puede ser un ajuste antes de abrir la venta."
+    elif button_changed:
+        icon, summary = "❓", f"estado nuevo «{status}»"
+        meaning = "La página usa un estado que no conocía: revísala."
+    else:
+        icon = "⚠️"
+        fields = [c.split(":")[0].lower() for c in changes]
+        summary = "cambió " + ", ".join(fields) if fields else "cambio menor"
+        meaning = "La venta sigue igual: " + button_meaning(d, region) + "."
+    send(f"{icon} CAMBIO en Caracas ({summary})\n{head}\n\n{what}\n\nQué significa: {meaning}\n"
+         f"👉 {url or src['url']}", urgent=True, link=url or src["url"])
+
+
+def other_line(region, old, d):
+    """Una línea del resumen de las demás ciudades; None si solo cambió la etiqueta."""
+    where = f"{d.get('city')} ({d.get('date')}" + (f", {REGION_NAMES.get(region, region)})" if region != "latam"
+                                                   else ")")
+    if not old:
+        return f"• {where}: fecha nueva · {tour_button(d, region)}"
+    parts = [c for c in entry_diff(old, d, region) if not c.startswith("Etiqueta:")]
+    if not parts:
+        return None
+    return f"• {where}: " + " · ".join(parts)
+
+
 def check_dates(src, st, state):
-    """Página oficial: compara el estado exacto de cada fecha (coming / presale / tickets / enlace) y sus imágenes."""
+    """Página oficial: compara cada fecha tal como la muestra la página (botón, enlace, fecha, recinto)."""
     html, js = fetch_dates()
     regions = parse_dates_js(js)
     if not any(regions.values()):
@@ -428,8 +685,8 @@ def check_dates(src, st, state):
     if "imgs" in st:
         new_imgs = [u for u in imgs if u not in set(st["imgs"])]
         if new_imgs:
-            send_photos(new_imgs, "🖼️ Imagen nueva en la página oficial de la gira (puede traer fechas, precios o "
-                                  f"el mapa).\n👉 {src['url']}", referer=src["url"], link=src["url"])
+            send_photos(new_imgs, "🖼️ CAMBIO en la página oficial de la gira (imagen nueva: puede traer fechas, "
+                                  f"precios o el mapa).\n👉 {src['url']}", referer=src["url"], link=src["url"])
     st["imgs"] = sorted(set(st.get("imgs", [])) | set(imgs))[-100:]
     visible = re.sub(r"(?s)<script.*?</script>|<style.*?</style>|<!--.*?-->", "", html)
     visible = re.sub(r"<[^>]+>", "\n", visible).replace("&amp;", "&").replace("&nbsp;", " ")
@@ -437,7 +694,7 @@ def check_dates(src, st, state):
     if "text" in st:
         new_text = [v for k, v in lines.items() if k not in set(st["text"])]
         if new_text:
-            send("🆕 Texto nuevo en la página oficial de la gira:\n" + "\n".join("• " + v for v in new_text[:20])
+            send("🆕 CAMBIO en la página oficial de la gira (texto nuevo)\n" + "\n".join("• " + v for v in new_text[:20])
                  + f"\n👉 {src['url']}", link=src["url"])
     st["text"] = sorted(set(st.get("text", [])) | set(lines))[-300:]
     flat = {f"{r}|{d.get('date')}|{d.get('city')}": d for r, items in regions.items() for d in items}
@@ -451,38 +708,39 @@ def check_dates(src, st, state):
         log(f"{src['name']}: línea base; Caracas = "
             f"{[d for d in flat.values() if PLACE.search(norm(d.get('city')))]}")
         return
+    removed = {k: prev[k] for k in set(prev) - set(flat)}
+    caracas, others = [], []
     for key, d in flat.items():
-        old = prev.get(key)
+        region, old = key.split("|")[0], prev.get(key)
+        if old is None:     # ¿es la misma ciudad con otra fecha?
+            rk = next((r for r in sorted(removed) if r.split("|")[0] == region
+                       and removed[r].get("city") == d.get("city")), None)
+            old = removed.pop(rk) if rk else None
         if old == d:
             continue
-        region, city = key.split("|")[0], d.get("city", "")
-        is_vzla = bool(PLACE.search(norm(city)))
-        status, url = d.get("status", ""), d.get("url", "")
-        desc = (f"{d.get('date')} · {city} · {d.get('venue', '')}\n"
-                f"Estado: {status or '-'} · Etiqueta: {d.get('labelStatus', '-')}"
-                + (f"\nEnlace: {url}" if url else ""))
-        if is_vzla and (status in ("presale", "tickets") or url or region == "ousipass") and not st.get("fired"):
-            st["fired"] = True
-            kind = ("PREVENTA" if status == "presale" else "OUSI PASS (VIP)" if region == "ousipass"
-                    else "VENTA")
-            send_go(f"🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nLa página oficial activó {kind} para CARACAS.\n"
-                    f"👉 {url or src['url']}\n\n{desc}", url or src["url"])
-        elif is_vzla:
-            send(f"⚠️ Cambió la fecha de Caracas en la página oficial"
-                 f"{'' if st.get('fired') else ' (todavía sin enlace de compra)'}:\n{desc}\n"
-                 f"Antes: {json.dumps(old, ensure_ascii=False) if old else 'no existía'}\n👉 {src['url']}",
+        if PLACE.search(norm(d.get("city"))):
+            caracas.append((region, old, d))
+        else:
+            line = other_line(region, old, d)
+            if line:
+                others.append(line)
+    for region, old, d in caracas:
+        report_caracas(src, st, region, old, d)
+    for key, old in sorted(removed.items()):
+        region = key.split("|")[0]
+        if PLACE.search(norm(old.get("city"))):
+            send(f"⚠️ CAMBIO en Caracas (la fecha DESAPARECIÓ de la página oficial)\nEstaba: {old.get('date')} · "
+                 f"{old.get('city')} · {old.get('venue')} · {tour_button(old, region)}\n\nQué significa: puede ser "
+                 f"un cambio de fecha o de recinto, o que la quitaron. Revisa la página.\n👉 {src['url']}",
                  urgent=True, link=src["url"])
-        elif status in ("presale", "tickets") and (not old or old.get("status") != status):
-            send(f"🔔 Señal de la gira: {city} pasó a {status.upper()} en la página oficial. "
-                 f"Las fechas cercanas (Caracas es el 19-feb) suelen abrir poco después.\n{desc}",
-                 link=url or src["url"])
-    new_vzla = any(PLACE.search(norm(k)) for k in set(flat) - set(prev))
-    for key in set(prev) - set(flat):
-        if PLACE.search(norm(key)) and not new_vzla:     # si solo cambió de día, ya se avisó arriba
-            send(f"⚠️ La fecha de Caracas DESAPARECIÓ de la página oficial ({key}). Puede ser un cambio de "
-                 f"fecha o de recinto: revisa {src['url']}", urgent=True, link=src["url"])
+        else:
+            others.append(f"• {old.get('city')} ({old.get('date')}): ya no aparece en la lista")
+    if others:
+        send("🔔 Movimiento en otras fechas de la gira (señal de lo que puede venir para Caracas):\n"
+             + "\n".join(others[:25]) + f"\n👉 {src['url']}", link=src["url"])
 
 
+# ---------------------------------------------------------------- boleteras y otras fuentes
 def relevant(text, links, src):
     rx = src["pattern"]
     lines = set()
@@ -496,6 +754,7 @@ def relevant(text, links, src):
 
 
 def check_page(src, st, text, links, state=None):
+    state = {} if state is None else state
     lines, hits = relevant(text, links, src)
     keys = sorted(lines) + sorted(f"link:{h}" for h in hits)
     seen = set(st["seen"])
@@ -512,21 +771,27 @@ def check_page(src, st, text, links, state=None):
         return
     new_links = [k[5:] for k in new if k.startswith("link:")]
     new_lines = [k for k in new if not k.startswith("link:")]
-    link = new_links[0] if new_links else src["url"]
-    if src["role"] == "ticket" and state is not None:
-        for h in new_links:
-            track(state, h, src["name"])
     detail = "\n".join("• " + l for l in new_lines[:6])
     if new_links:
         detail += ("\n\n" if detail else "") + "Enlaces:\n" + "\n".join(
             f"{hits.get(h, '')[:80]} → {h}" for h in new_links[:4])
-    if src["role"] == "ticket" and not st.get("fired"):
-        st["fired"] = True
-        send_go(f"🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nApareció en {src['name']}.\n👉 {link}\n\n{detail}", link)
-    elif src["role"] == "ticket":
-        send(f"🔔 Novedad en {src['name']} (ya te avisé de este evento):\n👉 {link}\n\n{detail}", link=link)
-    else:
-        send(f"🔔 Novedad en {src['name']}:\n👉 {link}\n\n{detail}", link=link)
+    if src["role"] != "ticket":
+        link = new_links[0] if new_links else src["url"]
+        send(f"🔔 CAMBIO en {src['name']} (algo nuevo sobre Omar Courtz)\n👉 {link}\n\n{detail}", link=link)
+        return
+    if not new_links:
+        send(f"🟠 CAMBIO en {src['name']} (apareció Omar Courtz en la cartelera, todavía sin página propia)\n\n"
+             f"{detail}\n\nLa alarma suena cuando haya una página con botón de compra.\n👉 {src['url']}",
+             urgent=True, link=src["url"])
+        return
+    # Antes de sonar la alarma se abre la página del evento para ver si de verdad ya vende (eso pasa en esta
+    # misma vuelta, en check_tracked).
+    for h in new_links:
+        if track(state, h, src["name"], verify=True):
+            log(f"{src['name']}: apareció {h}; confirmando si ya vende")
+        else:
+            send(f"🟠 CAMBIO en {src['name']} (apareció Omar Courtz; no puedo seguir más páginas para confirmar "
+                 f"si ya vende)\nÁbrela tú ya.\n👉 {h}\n\n{detail}", urgent=True, link=h)
 
 
 def check_news(src, st, state):
@@ -552,7 +817,8 @@ def check_news(src, st, state):
     for title, link in fresh:
         t = norm(title)
         if PLACE.search(t) and HOT.search(t):
-            send(f"🔔 Noticia con datos de venta en Venezuela:\n{title}\n👉 {link}", link=link)
+            send(f"📰 CAMBIO en las noticias (nota con datos de venta en Venezuela; confírmalo en la página "
+                 f"oficial)\n{title}\n👉 {link}", link=link)
         else:
             state.setdefault("digest", []).append(f"{title} → {link}")
 
@@ -592,10 +858,11 @@ def save(state, push=False):
 
 def fingerprint(state):
     """Lo que hay que guardar enseguida (sin contadores), para no hacer un commit cada 2 minutos."""
-    return json.dumps({n: [s.get("seen"), s.get("dates"), s.get("warned"), s.get("fired"), s.get("imgs"), s.get("text")]
-                       for n, s in state["sources"].items()}, sort_keys=True) + str(state.get("heartbeat")) + \
-        json.dumps({u: [t["lines"], t["imgs"], t.get("warned")] for u, t in state.get("tracked", {}).items()},
-                   sort_keys=True)
+    return json.dumps({n: [s.get("seen"), s.get("dates"), s.get("warned"), s.get("fired_on"), s.get("imgs"),
+                           s.get("text")] for n, s in state["sources"].items()}, sort_keys=True) + \
+        str(state.get("heartbeat")) + str(len(state.get("changes", []))) + \
+        json.dumps({u: [t["lines"], t["imgs"], t.get("warned"), t.get("fired"), t.get("buy"), t.get("verify")]
+                    for u, t in state.get("tracked", {}).items()}, sort_keys=True)
 
 
 def heartbeat(state):
@@ -606,12 +873,20 @@ def heartbeat(state):
     stats = state.get("stats", {})
     down = [n for n, s in state["sources"].items() if s.get("fails")]
     dates = state["sources"].get(SOURCES[0]["name"], {}).get("dates", {})
-    caracas = next((d for k, d in dates.items() if PLACE.search(norm(k))), None)
-    msg = (f"🟢 Sigo vigilando Omar Courtz. Sin novedades de venta.\n"
-           f"Revisiones desde el último aviso: {stats.get('cycles', 0)} vueltas completas y "
-           f"{stats.get('fast', 0)} rápidas de la página oficial.")
+    caracas = next(((k.split("|")[0], d) for k, d in dates.items() if PLACE.search(norm(k))), None)
+    changes = list(dict.fromkeys(state.get("changes", [])))
+    day = f"{now.day}-{['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][now.month - 1]}"
+    if changes:
+        msg = f"🟡 {day} · {len(changes)} cambio(s) desde el último resumen · sigo vigilando Omar Courtz\n" + \
+            "\n".join("• " + c for c in changes[:15])
+    else:
+        msg = f"🟢 {day} · Sin cambios · sigo vigilando Omar Courtz"
     if caracas:
-        msg += f"\nPágina oficial: {caracas.get('date')} Caracas, {caracas.get('venue')} → {caracas.get('status')}"
+        region, d = caracas
+        msg += (f"\n\nCaracas en la página oficial ({d.get('date')}, {d.get('venue')}): botón "
+                f"«{tour_button(d, region)}» → {button_meaning(d, region)}.")
+    msg += (f"\nRevisiones desde el último resumen: {stats.get('cycles', 0)} vueltas completas y "
+            f"{stats.get('fast', 0)} rápidas de la página oficial.")
     if state.get("tracked"):
         msg += f"\nSiguiendo {len(state['tracked'])} página(s) del evento para avisarte de precios, mapa y fechas."
     if down:
@@ -619,7 +894,7 @@ def heartbeat(state):
     if state.get("digest"):
         msg += "\n\nNoticias (sin datos de venta):\n" + "\n".join("• " + d for d in state["digest"][:8])
     send(msg)
-    state["heartbeat"], state["stats"], state["digest"] = today, {}, []
+    state["heartbeat"], state["stats"], state["digest"], state["changes"] = today, {}, [], []
 
 
 def main():
@@ -635,6 +910,13 @@ def main():
             track(state, a, "agregada a mano")
     if brand_new:
         state["heartbeat"] = now_ccs().strftime("%Y-%m-%d")    # el primer "sigo vigilando" será mañana
+    for tr in state.get("tracked", {}).values():   # páginas leídas con el lector viejo: releer sin avisar
+        if tr.get("v") != 2:
+            tr.update({"v": 2, "baseline": False, "quiet": True})
+    off = state["sources"].get(SOURCES[0]["name"])
+    if off and "fired" in off:      # el «fired» viejo se activó por error con el formulario de registro
+        off.pop("fired")
+        off.setdefault("fired_on", [])
     from playwright.sync_api import sync_playwright
     end = time.time() + MAX_MINUTES * 60
     fast = [s for s in SOURCES if s.get("fast")]
@@ -668,6 +950,8 @@ def main():
                 for src in fast:
                     run_source(src, state, None, False)
                 stats["fast"] = stats.get("fast", 0) + 1
+            state["changes"] = (state.get("changes", []) + CHANGES)[-60:]
+            CHANGES.clear()
             heartbeat(state)
             fp = fingerprint(state)
             save(state, push=fp != saved)
