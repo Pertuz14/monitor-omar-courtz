@@ -84,10 +84,17 @@ enlace de compra de la página oficial), el monitor la **sigue** en cada vuelta:
 - `state.json`: lo crea el monitor; se guarda en el repo solo cuando cambia algo importante (no cada 2 min).
 - `macrodroid.md`: la macro del teléfono.
 
+## Estado (21-dic-2026, 3:07 am)
+**En marcha en GitHub Actions** (repo público `Pertuz14/monitor-omar-courtz`). Avisa por el bot de siempre en un
+**grupo de Telegram aparte** («Omar Courtz alertas», solo con el bot), para no mezclar con el chat del negocio.
+Alerta de prueba enviada sin errores. Primera vuelta desde GitHub: cargan 8 de 9 fuentes; Bandsintown no cargó
+la primera vez (si sigue, llegará un ⚠️ y es la de menos valor). Falta: importar la macro de MacroDroid y, en el
+grupo, sonido fuerte y excepción de «No molestar».
+
 ## Puesta en marcha
-1. **Telegram**: en @BotFather → `/newbot` → copiar el token. Escribirle cualquier cosa al bot y abrir
-   `https://api.telegram.org/bot<TOKEN>/getUpdates` para sacar el `chat id`. En Telegram, al chat del bot:
-   sonido fuerte y excepción de «No molestar».
+1. **Telegram**: el bot (token) va en `TELEGRAM_TOKEN` y el número del grupo en `TELEGRAM_CHAT_ID`. El bot tiene
+   que estar agregado como **miembro del grupo** (no basta como contacto). `poner-secretos.ps1` (fuera del repo)
+   pide los dos, prueba que el bot pueda escribir en el grupo y los guarda en GitHub.
 2. **(Opcional, recomendado) ntfy**: instalar la app ntfy, suscribirse a un tema con nombre raro
    (p. ej. `ousi-k3v9-7x92`) y permitirle saltarse «No molestar» para prioridad máxima.
 3. **Repositorio PÚBLICO en GitHub** (los minutos de Actions son gratis e ilimitados solo en repos públicos;
