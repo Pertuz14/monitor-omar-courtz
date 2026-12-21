@@ -1,8 +1,10 @@
 name: Monitor Omar Courtz
 
 # Cada turno dura ~5h40m: página oficial cada 30 s (60 s de madrugada) y boleteras cada 2 min
-# (5 min de madrugada). El cron cada 30 min deja un turno "en espera" que arranca apenas termina
-# el anterior, así la vigilancia es continua aunque GitHub retrase el cron.
+# (5 min de madrugada). Al terminar, cada turno lanza el siguiente (GitHub no siempre corre el
+# cron: el 21-dic pasó horas sin hacerlo). El cron queda de respaldo. Si un turno se cae en menos
+# de 20 min no encadena (evita un bucle de errores) y avisa por Telegram.
+# Para apagar el monitor: Actions → Monitor Omar Courtz → «…» → Disable workflow.
 on:
   schedule:
     - cron: "*/30 * * * *"
@@ -19,12 +21,15 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write      # para lanzar el turno siguiente
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
+      - name: Hora de inicio
+        run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -58,3 +63,22 @@ jobs:
           git config user.name "monitor-bot"
           git config user.email "monitor-bot@users.noreply.github.com"
           python monitor.py
+      - name: Lanzar el turno siguiente
+        if: ${{ always() && !inputs.prueba }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          dur=$(( $(date +%s) - INICIO ))
+          if [ "$dur" -gt 1200 ]; then
+            gh workflow run monitor.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+            echo "Turno siguiente lanzado."
+          else
+            msg="⚠️ El monitor de Omar Courtz se detuvo por un error (el turno duró $((dur / 60)) min). No se relanza solo para no entrar en bucle: revise GitHub Actions o avíseme."
+            for c in ${TELEGRAM_CHAT_ID//,/ }; do
+              curl -s -o /dev/null "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+                --data-urlencode "chat_id=$c" --data-urlencode "text=$msg"
+            done
+            exit 1
+          fi
