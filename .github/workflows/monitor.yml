@@ -1,0 +1,60 @@
+name: Monitor Omar Courtz
+
+# Cada turno dura ~5h40m: página oficial cada 30 s (60 s de madrugada) y boleteras cada 2 min
+# (5 min de madrugada). El cron cada 30 min deja un turno "en espera" que arranca apenas termina
+# el anterior, así la vigilancia es continua aunque GitHub retrase el cron.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Solo mandar una alerta de prueba de ¡YA! (no vigila)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ inputs.prueba && 'prueba' || 'monitor' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Navegador en caché
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+      - name: Instalar
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Alerta de prueba
+        if: ${{ inputs.prueba }}
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python monitor.py --test-alert
+      - name: Vigilar
+        if: ${{ !inputs.prueba }}
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          MAX_MINUTES: "340"
+        run: |
+          git config user.name "monitor-bot"
+          git config user.email "monitor-bot@users.noreply.github.com"
+          python monitor.py
