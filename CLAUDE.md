@@ -88,8 +88,8 @@ enlace de compra de la página oficial), el monitor la **sigue** en cada vuelta:
 **En marcha en GitHub Actions** (repo público `Pertuz14/monitor-omar-courtz`). Avisa por el bot de siempre en un
 **grupo de Telegram aparte** («Omar Courtz alertas», solo con el bot), para no mezclar con el chat del negocio.
 Alerta de prueba enviada sin errores. Primera vuelta desde GitHub: cargan 8 de 9 fuentes; Bandsintown no cargó
-la primera vez (si sigue, llegará un ⚠️ y es la de menos valor). Macros de MacroDroid (alarma y detener) instaladas en la tablet y probadas con la alerta
-de prueba el 21-dic: suena, habla y se apaga con bajar volumen. El teléfono no tiene la macro.
+la primera vez (si sigue, llegará un ⚠️ y es la de menos valor). Macros de MacroDroid (alarma y detener) instaladas en la tablet y en el teléfono, y probadas con la alerta
+de prueba el 21-dic: suena, habla y se apaga con bajar volumen. 
 
 ## Puesta en marcha
 1. **Telegram**: el bot (token) va en `TELEGRAM_TOKEN` y el número del grupo en `TELEGRAM_CHAT_ID`. El bot tiene
