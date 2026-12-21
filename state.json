@@ -4,15 +4,15 @@
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 14,
-   "last_try": 1797872262.896402,
+   "fails": 0,
+   "last_try": 1797872886.024626,
    "seen": [],
-   "warned": true
+   "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872266.7780411,
+   "last_try": 1797872900.2342894,
    "seen": [
     "omar courtz en palacio de los deportes cdmx: fecha, preventa y precios - publimetro mexico"
    ],
@@ -21,28 +21,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872491.2087379,
+   "last_try": 1797872871.4249969,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872495.8350399,
+   "last_try": 1797872875.9163692,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872487.1862113,
+   "last_try": 1797872867.36138,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
-   "fails": 53,
-   "last_try": 1797872505.2063687,
+   "fails": 56,
+   "last_try": 1797872885.8498151,
    "seen": [],
    "warned": true
   },
@@ -347,7 +347,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797872483.176162,
+   "last_try": 1797872863.4897,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -372,21 +372,21 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872499.8185058,
+   "last_try": 1797872880.0314486,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872483.619449,
+   "last_try": 1797872863.9335015,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 52,
-  "fast": 156
+  "cycles": 55,
+  "fast": 165
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
