@@ -21,28 +21,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872371.3510356,
+   "last_try": 1797872491.2087379,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872376.2353,
+   "last_try": 1797872495.8350399,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872367.2159827,
+   "last_try": 1797872487.1862113,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
-   "fails": 52,
-   "last_try": 1797872389.038394,
+   "fails": 53,
+   "last_try": 1797872505.2063687,
    "seen": [],
    "warned": true
   },
@@ -347,7 +347,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797872423.1717684,
+   "last_try": 1797872483.176162,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -372,29 +372,35 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872380.7011878,
+   "last_try": 1797872499.8185058,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872363.6480446,
+   "last_try": 1797872483.619449,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 51,
-  "fast": 155
+  "cycles": 52,
+  "fast": 156
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
-   "baseline": false,
+   "baseline": true,
    "fails": 0,
-   "imgs": [],
-   "lines": [],
-   "source": "enlace de la página oficial"
+   "imgs": [
+    "https://ousioficial.com/registro-tour/assets/BannerTour_03.webp",
+    "https://www.ousioficial.com/assets/portadaPSMNE.jpg"
+   ],
+   "lines": [
+    " | politica de privacidad"
+   ],
+   "source": "enlace de la página oficial",
+   "warned": false
   }
  }
 }
