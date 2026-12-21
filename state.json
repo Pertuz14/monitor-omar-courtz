@@ -1,18 +1,19 @@
 {
+ "changes": [],
  "digest": [],
  "heartbeat": "2026-12-21",
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 0,
-   "last_try": 1797872886.024626,
+   "fails": 1,
+   "last_try": 1797874516.83889,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872900.2342894,
+   "last_try": 1797874520.5119634,
    "seen": [
     "omar courtz en palacio de los deportes cdmx: fecha, preventa y precios - publimetro mexico"
    ],
@@ -21,30 +22,30 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872871.4249969,
+   "last_try": 1797874505.6884646,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872875.9163692,
+   "last_try": 1797874508.748558,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872867.36138,
+   "last_try": 1797874502.1876137,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
-   "fails": 56,
-   "last_try": 1797872885.8498151,
+   "fails": 0,
+   "last_try": 1797874515.557649,
    "seen": [],
-   "warned": true
+   "warned": false
   },
   "Página oficial de la gira": {
    "baseline": true,
@@ -342,12 +343,12 @@
     }
    },
    "fails": 0,
-   "fired": true,
+   "fired_on": [],
    "imgs": [
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797872863.4897,
+   "last_try": 1797874497.4063547,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -372,34 +373,72 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872880.0314486,
+   "last_try": 1797874511.7947783,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797872863.9335015,
+   "last_try": 1797874497.7514818,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 55,
+  "cycles": 56,
   "fast": 165
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
    "baseline": true,
+   "buy": [],
    "fails": 0,
    "imgs": [
     "https://ousioficial.com/registro-tour/assets/BannerTour_03.webp",
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg"
    ],
+   "last": {
+    " | politica de privacidad": [
+     "",
+     "Política de privacidad"
+    ],
+    "apellido | selecciona tu pais": [
+     "Apellido",
+     "Selecciona tu país"
+    ],
+    "nombre | apellido": [
+     "Nombre",
+     "Apellido"
+    ],
+    "politica de privacidad | nombre": [
+     "Política de privacidad",
+     "Nombre"
+    ],
+    "selecciona tu pais | tu e-mail": [
+     "Selecciona tu país",
+     "Tu e-mail"
+    ],
+    "tu e-mail | tu telefono": [
+     "Tu e-mail",
+     "Tu teléfono"
+    ],
+    "tu telefono | registrarme": [
+     "Tu teléfono",
+     "REGISTRARME"
+    ]
+   },
    "lines": [
-    " | politica de privacidad"
+    " | politica de privacidad",
+    "apellido | selecciona tu pais",
+    "nombre | apellido",
+    "politica de privacidad | nombre",
+    "selecciona tu pais | tu e-mail",
+    "tu e-mail | tu telefono",
+    "tu telefono | registrarme"
    ],
    "source": "enlace de la página oficial",
+   "v": 2,
    "warned": false
   }
  }
