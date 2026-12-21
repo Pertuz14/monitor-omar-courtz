@@ -4,15 +4,15 @@
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 4,
-   "last_try": 1797866228.3091955,
+   "fails": 5,
+   "last_try": 1797866834.9715457,
    "seen": [],
-   "warned": false
+   "warned": true
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797866232.236679,
+   "last_try": 1797866838.046694,
    "seen": [
     "omar courtz en palacio de los deportes cdmx: fecha, preventa y precios - publimetro mexico"
    ],
@@ -21,28 +21,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797866699.9443948,
+   "last_try": 1797866820.5497322,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797866704.7111838,
+   "last_try": 1797866825.7561004,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797866695.8509932,
+   "last_try": 1797866816.4719229,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
-   "fails": 5,
-   "last_try": 1797866713.7055557,
+   "fails": 6,
+   "last_try": 1797866834.7725575,
    "seen": [],
    "warned": true
   },
@@ -345,7 +345,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797866691.9601176,
+   "last_try": 1797866811.9608374,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -370,20 +370,20 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797866708.5793452,
+   "last_try": 1797866830.0425854,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797866692.3888378,
+   "last_try": 1797866812.486147,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 4,
-  "fast": 12
+  "cycles": 5,
+  "fast": 15
  }
 }
