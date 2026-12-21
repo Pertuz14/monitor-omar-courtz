@@ -77,9 +77,11 @@ enlace de compra de la página oficial), el monitor la **sigue** en cada vuelta:
   `--test-alert` manda una alerta de prueba de ¡YA!.
 - `prueba_alertas.py`: 28 pruebas sin internet que simulan cada caso (Caracas en preventa, artista en una
   boletera, cuenta regresiva, bloqueos…). Correr después de cualquier cambio: `python prueba_alertas.py`.
-- `.github/workflows/monitor.yml`: GitHub Actions. Turnos de ~5h40m en bucle; el cron cada 30 min deja otro
-  turno en espera (`concurrency` sin cancelar) para que la vigilancia sea continua. Hueco posible de 1-3 min
-  cada ~6 h mientras arranca el siguiente turno (el navegador queda en caché para acortarlo).
+- `.github/workflows/monitor.yml`: GitHub Actions. Turnos de ~5h40m en cadena: al terminar, cada turno lanza
+  el siguiente (`gh workflow run`, permiso `actions: write`). El cron cada 30 min queda solo de respaldo
+  (GitHub no lo corrió en todo el 21-dic). Si un turno se cae en menos de 20 min no encadena (evita un bucle
+  de errores) y avisa por Telegram. Hueco de 1-3 min cada ~6 h mientras arranca el siguiente turno.
+  Para apagarlo: Actions → Monitor Omar Courtz → «…» → Disable workflow.
   «Run workflow» con la casilla «prueba» marcada manda solo la alerta de prueba.
 - `state.json`: lo crea el monitor; se guarda en el repo solo cuando cambia algo importante (no cada 2 min).
 - `macrodroid.md`: la macro del teléfono.
@@ -125,3 +127,6 @@ de prueba el 21-dic: suena, habla y se apaga con bajar volumen.
 - 21-dic-2026 (2): seguimiento de la página del evento con cualquier dato nuevo e imágenes (fotos en Telegram);
   texto e imágenes nuevas de la página oficial; 28 pruebas. Avisos a un grupo de Telegram aparte con el bot de
   siempre (`poner-secretos.ps1`, fuera del repo, guarda el token y el número del grupo como secretos).
+- 21-dic-2026 (3): el primer turno terminó a las 8:47 am y no siguió ninguno: GitHub nunca disparó el cron.
+  Hueco sin vigilancia de 8:47 a 11:16 am (Caracas). Arreglo: cada turno lanza el siguiente; aviso si se cae.
+  El «Sigo vigilando» de ese día salió a las 11:20 am al relanzarlo.
