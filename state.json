@@ -9,14 +9,14 @@
   "Bandsintown": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884274.2718756,
+   "last_try": 1797894577.6267078,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884279.7728233,
+   "last_try": 1797894582.55669,
    "seen": [
     "omar courtz anuncia dos nuevos conciertos en colombia para 2027: fechas y venta de boletas - noticias rcn",
     "omar courtz en monterrey en 2027: cuando inicia la venta de boletos para su concierto? - postamx",
@@ -27,28 +27,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884261.1756566,
+   "last_try": 1797894932.139856,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884264.3513064,
+   "last_try": 1797894935.1568148,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884257.9491785,
+   "last_try": 1797894929.0175626,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884271.4601636,
+   "last_try": 1797894942.366847,
    "seen": [],
    "warned": false
   },
@@ -353,7 +353,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797884253.1115189,
+   "last_try": 1797894925.2135086,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -378,21 +378,21 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884267.2601757,
+   "last_try": 1797894937.9968004,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797884253.4267423,
+   "last_try": 1797894925.4916499,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 136,
-  "fast": 404
+  "cycles": 224,
+  "fast": 668
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
