@@ -1,17 +1,18 @@
 {
- "heartbeat": "2026-12-20",
+ "digest": [],
+ "heartbeat": "2026-12-21",
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 3,
-   "last_try": 1797857227.2474349,
+   "fails": 4,
+   "last_try": 1797866228.3091955,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797857229.5246236,
+   "last_try": 1797866232.236679,
    "seen": [
     "omar courtz en palacio de los deportes cdmx: fecha, preventa y precios - publimetro mexico"
    ],
@@ -20,28 +21,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797857215.6931205,
+   "last_try": 1797866212.5124512,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797857218.8037412,
+   "last_try": 1797866217.4120927,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797857212.5932415,
+   "last_try": 1797866207.1867526,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
-   "fails": 0,
-   "last_try": 1797857226.2960246,
+   "fails": 1,
+   "last_try": 1797866228.0156503,
    "seen": [],
    "warned": false
   },
@@ -344,7 +345,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797857208.03548,
+   "last_try": 1797866202.2689404,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -369,20 +370,17 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797857221.8682604,
+   "last_try": 1797866222.1185813,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797857208.3151875,
+   "last_try": 1797866202.8609667,
    "seen": [],
    "warned": false
   }
  },
- "stats": {
-  "cycles": 101,
-  "fast": 346
- }
+ "stats": {}
 }
