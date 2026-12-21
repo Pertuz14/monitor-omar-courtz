@@ -22,7 +22,8 @@ con aviso al teléfono **solo** cuando hay un cambio importante.
 ## Fuentes que vigila el script
 | Fuente | Cómo se lee | Cada cuánto | Qué dispara alerta |
 |---|---|---|---|
-| Página oficial (`dates.js`) | HTTP directo, sin caché | 30 s de día · 60 s de madrugada | Caracas pasa a presale/tickets o trae enlace → **¡YA!**; otro cambio en Caracas → ⚠️; otra ciudad abre venta → 🔔 señal |
+| Página oficial (`dates.js` + su HTML) | HTTP directo, sin caché | 30 s de día · 60 s de madrugada | Caracas pasa a presale/tickets o trae enlace → **¡YA!**; otro cambio en Caracas → ⚠️; otra ciudad abre venta → 🔔 señal; cualquier texto o imagen nueva en la página → 🆕 / 🖼️ (con la imagen) |
+| **Páginas del evento** (se agregan solas) | Navegador, con imágenes | 2 min · 5 min | Ver «Seguimiento del evento» abajo |
 | Tienda VIP (vip.porsimanananoestoy.com) | Navegador (Playwright) | 2 min · 5 min | Aparece un evento de Caracas/Venezuela → **¡YA!** |
 | MakeTicket (maketicket.online) | Navegador | 2 min · 5 min | Aparece Omar Courtz / Ousi / «Por si mañana no estoy» → **¡YA!** |
 | Kreatickets (ventas.kreatickets.com/venta/eventList) | Navegador | 2 min · 5 min | Igual |
@@ -51,6 +52,18 @@ con aviso al teléfono **solo** cuando hay un cambio importante.
 - La primera vuelta solo guarda la línea base y manda «✅ Monitor activo» con el estado de cada fuente.
   Si alguna boletera ya muestra algo de Omar Courtz al empezar (p. ej. un evento de 2025), lo dice con ℹ️.
 
+### Seguimiento del evento (cualquier información nueva, con imágenes)
+Apenas aparece la página del evento (un enlace nuevo de Omar Courtz en una boletera, un evento VIP de Caracas o el
+enlace de compra de la página oficial), el monitor la **sigue** en cada vuelta:
+- **📋 Primera visita**: manda lo que trae (fecha, hora, puertas, recinto, zonas y precios) y sus imágenes grandes
+  (afiche, mapa del recinto, tabla de precios) como fotos en Telegram.
+- **🆕 Después**: cualquier línea nueva de la página (precio que cambia, zona agotada, fecha de venta, «Comprar» en lugar
+  de «Ventas en pausa»…) con su etiqueta al lado (`ROYALTY → REF170`), y cualquier imagen nueva como foto.
+- Ignora lo que cambia solo: cuentas regresivas, cupos y «N fechas disponibles».
+- Si la página deja de cargar 5 veces (fila virtual, bloqueo), avisa para revisarla a mano.
+- Para seguir una página a mano: `python monitor.py https://…` (se guarda en `state.json`).
+- Probado con una página real de MakeTicket: trae el afiche, el mapa y los precios por zona.
+
 ### Cómo evita falsas alarmas
 - Guarda solo las líneas y enlaces que mencionan al artista (o Caracas, según la fuente), no la página entera.
 - Los enlaces se comparan sin parámetros de seguimiento (`utm_…`), y las cuentas regresivas («quedan 3 días»)
@@ -62,7 +75,7 @@ con aviso al teléfono **solo** cuando hay un cambio importante.
 ## Archivos
 - `monitor.py`: el monitor. `python monitor.py --once --dry` hace una vuelta sin enviar nada;
   `--test-alert` manda una alerta de prueba de ¡YA!.
-- `prueba_alertas.py`: 18 pruebas sin internet que simulan cada caso (Caracas en preventa, artista en una
+- `prueba_alertas.py`: 28 pruebas sin internet que simulan cada caso (Caracas en preventa, artista en una
   boletera, cuenta regresiva, bloqueos…). Correr después de cualquier cambio: `python prueba_alertas.py`.
 - `.github/workflows/monitor.yml`: GitHub Actions. Turnos de ~5h40m en bucle; el cron cada 30 min deja otro
   turno en espera (`concurrency` sin cancelar) para que la vigilancia sea continua. Hueco posible de 1-3 min
@@ -102,3 +115,6 @@ con aviso al teléfono **solo** cuando hay un cambio importante.
   por su API; Passline y Ticketmundo pasan a manual (Cloudflare); noticias filtradas por fecha y resumen
   diario; línea base por fuente; ¡YA! una sola vez por fuente; commits solo cuando cambia algo; ntfy abre
   el enlace al tocar; varios chats de Telegram; alerta de prueba; 18 pruebas automáticas; macro de MacroDroid.
+- 21-dic-2026 (2): seguimiento de la página del evento con cualquier dato nuevo e imágenes (fotos en Telegram);
+  texto e imágenes nuevas de la página oficial; 28 pruebas. Avisos a un grupo de Telegram aparte con el bot de
+  siempre (`poner-secretos.ps1`, fuera del repo, guarda el token y el número del grupo como secretos).

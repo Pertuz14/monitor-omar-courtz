@@ -99,6 +99,14 @@ def http_get(url, method="GET", timeout=30):
         return r.status, r.read().decode("utf-8", "replace")
 
 
+def http_bytes(url, referer=None, timeout=30):
+    headers = {"User-Agent": UA}
+    if referer:
+        headers["Referer"] = referer
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+        return r.read(), r.headers.get_content_type()
+
+
 def clean_href(h):
     """Quita el ancla y los parámetros de seguimiento para que un mismo evento no cuente como nuevo."""
     h = (h or "").split("#")[0]
@@ -152,6 +160,57 @@ def send_go(text, link):
         time.sleep(0 if DRY else 2)
 
 
+def _multipart(fields, file_field, filename, data, ctype):
+    b = f"----monitor{int(time.time() * 1000)}"
+    out = [f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()]
+    out.append(f'--{b}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
+               f'Content-Type: {ctype}\r\n\r\n'.encode() + data + b"\r\n")
+    out.append(f"--{b}--\r\n".encode())
+    return b"".join(out), f"multipart/form-data; boundary={b}"
+
+
+def send_photos(images, caption, referer=None, link=None):
+    """Manda las imágenes (afiche, mapa, precios) a Telegram; la primera lleva el texto. Máximo 6."""
+    images = list(dict.fromkeys(images))[:6]
+    if not images:
+        return
+    if DRY:
+        print("\n[DRY] IMÁGENES · " + caption.splitlines()[0] + "\n      " + "\n      ".join(images) + "\n", flush=True)
+        return
+    token = os.environ.get("TELEGRAM_TOKEN")
+    chats = [c.strip() for c in os.environ.get("TELEGRAM_CHAT_ID", "").split(",") if c.strip()]
+    for i, url in enumerate(images):
+        try:
+            data, ctype = http_bytes(url, referer)
+        except Exception as e:
+            print("No se pudo bajar la imagen", url, e)
+            continue
+        if len(data) > 9_500_000 or not ctype.startswith("image/"):
+            continue
+        name = "imagen." + ctype.split("/")[-1].replace("jpeg", "jpg")
+        for chat in chats if token else []:
+            for method, field in (("sendPhoto", "photo"), ("sendDocument", "document")):
+                body, ct = _multipart({"chat_id": chat, "caption": caption[:1000] if i == 0 else ""},
+                                      field, name, data, ctype)
+                try:
+                    urllib.request.urlopen(urllib.request.Request(
+                        f"https://api.telegram.org/bot{token}/{method}", data=body,
+                        headers={"Content-Type": ct}), timeout=60)
+                    break
+                except Exception as e:
+                    print(f"Error Telegram {method}:", e)
+    topic = os.environ.get("NTFY_TOPIC")
+    if topic:
+        headers = {"Title": "Omar Courtz", "Tags": "frame_with_picture", "Attach": images[0]}
+        if link:
+            headers["Click"] = link
+        try:
+            urllib.request.urlopen(urllib.request.Request(
+                f"https://ntfy.sh/{topic}", data=caption[:3000].encode(), headers=headers), timeout=20)
+        except Exception as e:
+            print("Error ntfy:", e)
+
+
 # ---------------------------------------------------------------- lectores
 def parse_dates_js(js):
     """Convierte dates.js (arreglos de objetos JS) en {region: [dict, ...]}."""
@@ -168,7 +227,40 @@ def fetch_dates():
     m = re.search(r'src="(js/[\w\-]*dates[\w\-]*\.js)(\?v=[^"]*)?"', html)
     path = m.group(1) if m else "js/dates.js"
     _, js = http_get(f"{TOUR_PAGE}{path}?v={int(time.time())}")
-    return js
+    return html, js
+
+
+def page_images(html, base):
+    """Imágenes de contenido de un HTML (afiches, banners), sin íconos, cursores ni logos."""
+    srcs = re.findall(r'<img[^>]+src="([^"]+)"', html) + \
+        re.findall(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', html)
+    out = {clean_href(urllib.parse.urljoin(base, s)) for s in srcs if not s.startswith("data:")}
+    return sorted(u for u in out if not re.search(r"\.(svg|gif|ico)(\?|$)|icon|cursor|logo|favicon", u, re.I))
+
+
+def fetch_event_page(context, url):
+    """Abre una página de evento con imágenes, baja hasta el final (para que carguen) y devuelve texto e imágenes."""
+    page = context.new_page()
+    try:
+        resp = page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        try:
+            page.wait_for_load_state("networkidle", timeout=12000)
+        except Exception:
+            pass
+        for _ in range(4):
+            page.mouse.wheel(0, 2500)
+            page.wait_for_timeout(600)
+        page.wait_for_timeout(1500)
+        text = page.inner_text("body")
+        imgs = page.evaluate("""() => {
+            const big = [...document.images].filter(i => i.naturalWidth >= 300 && i.naturalHeight >= 200)
+                                            .map(i => i.currentSrc || i.src);
+            const og = [...document.querySelectorAll('meta[property="og:image"]')].map(m => m.content);
+            return [...big, ...og].filter(u => u && u.startsWith('http'));
+        }""")
+        return (resp.status if resp else 0), text, sorted({clean_href(u) for u in imgs})
+    finally:
+        page.close()
 
 
 def fetch_render(context, url):
@@ -246,14 +338,114 @@ def mark_fail(src, st, why, first_cycle):
         st["warned"] = True
 
 
-def check_dates(src, st):
-    """Página oficial: compara el estado exacto de cada fecha (coming / presale / tickets / enlace)."""
-    regions = parse_dates_js(fetch_dates())
+def track(state, url, source):
+    """Empieza a seguir la página de un evento: desde ahí avisa de precios, mapa, fechas e imágenes."""
+    tracked = state.setdefault("tracked", {})
+    url = clean_href(url)
+    if url and url not in tracked and len(tracked) < 12:
+        tracked[url] = {"source": source, "lines": [], "imgs": [], "baseline": False, "fails": 0}
+        log(f"Siguiendo la página del evento: {url}")
+
+
+# Líneas de una página de evento que traen información útil, y ruido que cambia solo (cuentas regresivas, cupos).
+INFO = re.compile(r"\$|usd|\bbs\.?\b|bolivares|precio|zona|vip|general|platino|gold|diamante|preferencial|tribuna|"
+                  r"pista|grada|preventa|pre-?sale|venta|fecha|hora|puertas|apertura|mapa|recinto|poliedro|"
+                  r"localidad|cuota|cashea|maximo|limite|por persona|menores|edad|febrero|\bfeb\b|2027|agotad|sold out")
+NOISE = re.compile(r"quedan|restan|faltan|disponibles?\b|cuenta regresiva|^[\d\s:.]+$|"
+                   r"\b\d+\s*(d|h|m|s|dias?|horas?|min(utos)?|seg(undos)?)\s*[:\d]")
+
+
+def page_lines(text):
+    """{clave: texto para mostrar} de cada línea de la página, con la línea anterior como etiqueta cuando es corta
+    (así «ROYALTY» + «REF165» llega como «ROYALTY → REF165»). Sin cuentas regresivas ni cupos."""
+    found, prev = {}, ""
+    for raw in (l.strip() for l in text.splitlines()):
+        n = norm(raw)
+        if len(n) < 2 or NOISE.search(n):
+            continue
+        shown = f"{prev} → {raw}" if prev and len(prev) <= 70 and len(raw) <= 60 else raw
+        found.setdefault(f"{norm(prev)[:70]} | {n[:300]}", shown[:300])
+        prev = raw
+    return found
+
+
+def check_tracked_page(url, tr, text, imgs, state=None):
+    found = page_lines(text)
+    new_keys = [k for k in found if k not in set(tr["lines"])]
+    old_parts = {k.split(" | ", 1)[1] for k in tr["lines"]}
+    # solo las líneas que de verdad son nuevas (no las que cambiaron de vecina, p. ej. «REF170 → BOHEMIAN»)
+    new_lines = [k for k in new_keys if k.split(" | ", 1)[1] not in old_parts] or new_keys
+    new_imgs = [u for u in imgs if u not in set(tr["imgs"])]
+    tr["lines"] = sorted(set(tr["lines"]) | set(found))[-500:]
+    tr["imgs"] = sorted(set(tr["imgs"]) | set(imgs))[-100:]
+    src = tr["source"]
+    log(f"Evento {url}: {len(found)} líneas útiles, {len(imgs)} imágenes, "
+        f"{len(new_lines)} líneas y {len(new_imgs)} imágenes nuevas")
+    if not tr["baseline"]:
+        tr["baseline"] = True
+        # el resumen se lee como la página: cada línea sola, sin los párrafos largos
+        plain = list(dict.fromkeys(l.strip() for l in text.splitlines()
+                                   if 1 < len(l.strip()) <= 200 and not NOISE.search(norm(l))))
+        send(f"📋 Información del evento ({src}):\n👉 {url}\n\n"
+             + ("\n".join(plain[:45]) or "Todavía no muestra precios ni detalles.")
+             + "\n\nTe aviso apenas cambie algo (precios, zonas, mapa, fechas).", link=url)
+        send_photos(imgs, f"📋 Imágenes del evento ({src}): afiche, mapa o precios.\n👉 {url}", referer=url, link=url)
+        return
+    if new_lines:
+        send(f"🆕 Nueva información del evento ({src}):\n👉 {url}\n\n"
+             + "\n".join("• " + found[k] for k in new_lines[:25]), link=url)
+    if new_imgs:
+        send_photos(new_imgs, f"🆕 Imagen nueva del evento ({src}): puede ser el mapa, los precios o el afiche.\n👉 {url}",
+                    referer=url, link=url)
+
+
+def check_tracked(context, state):
+    for url, tr in list(state.get("tracked", {}).items()):
+        try:
+            status, text, imgs = fetch_event_page(context, url)
+            if status >= 400 or any(b in norm(text[:3000]) for b in BLOCK_SIGNS):
+                raise RuntimeError(f"bloqueo o error HTTP {status}")
+            check_tracked_page(url, tr, text, imgs, state)
+            if tr.get("warned"):
+                send(f"✅ La página del evento volvió a cargar: {url}")
+            tr["fails"], tr["warned"] = 0, False
+        except Exception as e:
+            tr["fails"] = tr.get("fails", 0) + 1
+            log(f"Evento {url}: NO CARGÓ ({str(e)[:100]})")
+            if tr["fails"] >= FAILS_BEFORE_WARNING and not tr.get("warned"):
+                send(f"⚠️ No puedo leer la página del evento (¿fila virtual o bloqueo?). Revísala a mano:\n👉 {url}",
+                     link=url)
+                tr["warned"] = True
+
+
+def check_dates(src, st, state):
+    """Página oficial: compara el estado exacto de cada fecha (coming / presale / tickets / enlace) y sus imágenes."""
+    html, js = fetch_dates()
+    regions = parse_dates_js(js)
     if not any(regions.values()):
         raise ValueError("cambió el formato del archivo de fechas")
+    imgs = page_images(html, src["url"])
+    if "imgs" in st:
+        new_imgs = [u for u in imgs if u not in set(st["imgs"])]
+        if new_imgs:
+            send_photos(new_imgs, "🖼️ Imagen nueva en la página oficial de la gira (puede traer fechas, precios o "
+                                  f"el mapa).\n👉 {src['url']}", referer=src["url"], link=src["url"])
+    st["imgs"] = sorted(set(st.get("imgs", [])) | set(imgs))[-100:]
+    visible = re.sub(r"(?s)<script.*?</script>|<style.*?</style>|<!--.*?-->", "", html)
+    visible = re.sub(r"<[^>]+>", "\n", visible).replace("&amp;", "&").replace("&nbsp;", " ")
+    lines = page_lines(visible)
+    if "text" in st:
+        new_text = [v for k, v in lines.items() if k not in set(st["text"])]
+        if new_text:
+            send("🆕 Texto nuevo en la página oficial de la gira:\n" + "\n".join("• " + v for v in new_text[:20])
+                 + f"\n👉 {src['url']}", link=src["url"])
+    st["text"] = sorted(set(st.get("text", [])) | set(lines))[-300:]
     flat = {f"{r}|{d.get('date')}|{d.get('city')}": d for r, items in regions.items() for d in items}
     prev = st.get("dates", {})
     st["dates"] = flat
+    for d in flat.values():
+        if PLACE.search(norm(d.get("city"))) and d.get("url") and st["baseline"]:
+            track(state, d["url"], "enlace de la página oficial")
     if not st["baseline"]:
         st["baseline"] = True
         log(f"{src['name']}: línea base; Caracas = "
@@ -303,7 +495,7 @@ def relevant(text, links, src):
     return lines, hits
 
 
-def check_page(src, st, text, links):
+def check_page(src, st, text, links, state=None):
     lines, hits = relevant(text, links, src)
     keys = sorted(lines) + sorted(f"link:{h}" for h in hits)
     seen = set(st["seen"])
@@ -321,6 +513,9 @@ def check_page(src, st, text, links):
     new_links = [k[5:] for k in new if k.startswith("link:")]
     new_lines = [k for k in new if not k.startswith("link:")]
     link = new_links[0] if new_links else src["url"]
+    if src["role"] == "ticket" and state is not None:
+        for h in new_links:
+            track(state, h, src["name"])
     detail = "\n".join("• " + l for l in new_lines[:6])
     if new_links:
         detail += ("\n\n" if detail else "") + "Enlaces:\n" + "\n".join(
@@ -370,18 +565,18 @@ def run_source(src, state, context, first_cycle):
     st["last_try"] = time.time()
     try:
         if src["kind"] == "dates":
-            check_dates(src, st)
+            check_dates(src, st, state)
         elif src["kind"] == "rss":
             check_news(src, st, state)
         elif src["kind"] == "json":
-            check_page(src, st, "", json_events(src))
+            check_page(src, st, "", json_events(src), state)
         else:
             status, text, links = fetch_render(context, src["url"])
             if status >= 400 or any(b in norm(text[:3000]) for b in BLOCK_SIGNS):
                 raise RuntimeError(f"bloqueo o error HTTP {status}")
             if len(text.strip()) < 80:
                 raise RuntimeError("página vacía")
-            check_page(src, st, text, links)
+            check_page(src, st, text, links, state)
         mark_ok(src, st)
     except Exception as e:
         mark_fail(src, st, str(e)[:120], first_cycle)
@@ -397,8 +592,10 @@ def save(state, push=False):
 
 def fingerprint(state):
     """Lo que hay que guardar enseguida (sin contadores), para no hacer un commit cada 2 minutos."""
-    return json.dumps({n: [s.get("seen"), s.get("dates"), s.get("warned"), s.get("fired")]
-                       for n, s in state["sources"].items()}, sort_keys=True) + str(state.get("heartbeat"))
+    return json.dumps({n: [s.get("seen"), s.get("dates"), s.get("warned"), s.get("fired"), s.get("imgs"), s.get("text")]
+                       for n, s in state["sources"].items()}, sort_keys=True) + str(state.get("heartbeat")) + \
+        json.dumps({u: [t["lines"], t["imgs"], t.get("warned")] for u, t in state.get("tracked", {}).items()},
+                   sort_keys=True)
 
 
 def heartbeat(state):
@@ -415,6 +612,8 @@ def heartbeat(state):
            f"{stats.get('fast', 0)} rápidas de la página oficial.")
     if caracas:
         msg += f"\nPágina oficial: {caracas.get('date')} Caracas, {caracas.get('venue')} → {caracas.get('status')}"
+    if state.get("tracked"):
+        msg += f"\nSiguiendo {len(state['tracked'])} página(s) del evento para avisarte de precios, mapa y fechas."
     if down:
         msg += "\nNo cargan ahora: " + ", ".join(down)
     if state.get("digest"):
@@ -431,6 +630,9 @@ def main():
     state = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
     state.setdefault("sources", {})
     brand_new = not state["sources"]
+    for a in sys.argv[1:]:              # python monitor.py https://...  = seguir esa página de evento a mano
+        if a.startswith("http"):
+            track(state, a, "agregada a mano")
     if brand_new:
         state["heartbeat"] = now_ccs().strftime("%Y-%m-%d")    # el primer "sigo vigilando" será mañana
     from playwright.sync_api import sync_playwright
@@ -450,6 +652,10 @@ def main():
                 for src in SOURCES:
                     run_source(src, state, context, first_cycle)
                 context.close()
+                if state.get("tracked"):        # páginas de evento: con imágenes, para ver mapa y precios
+                    context = browser.new_context(locale="es-VE", user_agent=UA, timezone_id="America/Caracas")
+                    check_tracked(context, state)
+                    context.close()
                 last_full = started
                 stats["cycles"] = stats.get("cycles", 0) + 1
                 if first_cycle and brand_new:
