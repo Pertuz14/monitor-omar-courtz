@@ -1,0 +1,387 @@
+{
+ "heartbeat": "2026-12-21",
+ "sources": {
+  "Bandsintown": {
+   "baseline": false,
+   "fails": 1,
+   "last_try": 1797836826.142523,
+   "seen": [],
+   "warned": false
+  },
+  "Google News": {
+   "baseline": true,
+   "fails": 0,
+   "last_try": 1797836829.8965678,
+   "seen": [
+    "omar courtz en palacio de los deportes cdmx: fecha, preventa y precios - publimetro mexico"
+   ],
+   "warned": false
+  },
+  "Kreatickets": {
+   "baseline": true,
+   "fails": 0,
+   "last_try": 1797836814.6586018,
+   "seen": [],
+   "warned": false
+  },
+  "MDTicket": {
+   "baseline": true,
+   "fails": 0,
+   "last_try": 1797836817.9303539,
+   "seen": [],
+   "warned": false
+  },
+  "MakeTicket": {
+   "baseline": true,
+   "fails": 0,
+   "last_try": 1797836811.3666565,
+   "seen": [],
+   "warned": false
+  },
+  "MiTickera": {
+   "baseline": true,
+   "fails": 0,
+   "last_try": 1797836825.3077028,
+   "seen": [],
+   "warned": false
+  },
+  "Página oficial de la gira": {
+   "baseline": true,
+   "dates": {
+    "latam|APR 03|ASUNCIÓN, PARAGUAY": {
+     "city": "ASUNCIÓN, PARAGUAY",
+     "date": "APR 03",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Arena Asunción"
+    },
+    "latam|APR 06|SANTIAGO, CHILE": {
+     "city": "SANTIAGO, CHILE",
+     "date": "APR 06",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Santander Arena"
+    },
+    "latam|APR 16|BUENOS AIRES, ARGENTINA": {
+     "city": "BUENOS AIRES, ARGENTINA",
+     "date": "APR 16",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Movistar Arena"
+    },
+    "latam|APR 23|STO. DOMINGO, RD": {
+     "city": "STO. DOMINGO, RD",
+     "date": "APR 23",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Palacio de los Deportes"
+    },
+    "latam|FEB 12|BOGOTÁ, COLOMBIA": {
+     "city": "BOGOTÁ, COLOMBIA",
+     "date": "FEB 12",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "El Corazón de Bogotá Arena"
+    },
+    "latam|FEB 13|MEDELLÍN, COLOMBIA": {
+     "city": "MEDELLÍN, COLOMBIA",
+     "date": "FEB 13",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Davi Arena"
+    },
+    "latam|FEB 19|CARACAS, VENEZUELA": {
+     "city": "CARACAS, VENEZUELA",
+     "date": "FEB 19",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Poliedro de Caracas"
+    },
+    "latam|JAN 15|CDMX, MÉXICO": {
+     "city": "CDMX, MÉXICO",
+     "date": "JAN 15",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Palacio de los Deportes"
+    },
+    "latam|JAN 22|MONTERREY, MÉXICO": {
+     "city": "MONTERREY, MÉXICO",
+     "date": "JAN 22",
+     "labelStatus": "newdate",
+     "status": "coming",
+     "venue": "Arena Monterrey"
+    },
+    "ousipass|SEP 05|CHICAGO, IL": {
+     "city": "CHICAGO, IL",
+     "date": "SEP 05",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "United Center"
+    },
+    "ousipass|SEP 08|BROOKLYN, NY": {
+     "city": "BROOKLYN, NY",
+     "date": "SEP 08",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Barclays Center"
+    },
+    "ousipass|SEP 09|BROOKLYN, NY": {
+     "city": "BROOKLYN, NY",
+     "date": "SEP 09",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Barclays Center"
+    },
+    "ousipass|SEP 11|MIAMI, FL": {
+     "city": "MIAMI, FL",
+     "date": "SEP 11",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Kaseya Center"
+    },
+    "ousipass|SEP 12|MIAMI, FL": {
+     "city": "MIAMI, FL",
+     "date": "SEP 12",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Kaseya Center"
+    },
+    "ousipass|SEP 13|ORLANDO, FL": {
+     "city": "ORLANDO, FL",
+     "date": "SEP 13",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Kia Center"
+    },
+    "ousipass|SEP 16|BOSTON, MA": {
+     "city": "BOSTON, MA",
+     "date": "SEP 16",
+     "labelStatus": "newtickets",
+     "status": "tickets",
+     "url": "https://vip.porsimanananoestoy.com/event/omar-courtz-por-si-manana-no-estoy-hvyvlm",
+     "venue": "Agganis Arena"
+    },
+    "ousipass|SEP 17|READING, PA": {
+     "city": "READING, PA",
+     "date": "SEP 17",
+     "labelStatus": "newtickets",
+     "status": "tickets",
+     "url": "https://vip.porsimanananoestoy.com/event/omar-courtz-por-si-manana-no-estoy-m1x81t",
+     "venue": "Santander Arena"
+    },
+    "ousipass|SEP 19|ORLANDO, FL": {
+     "city": "ORLANDO, FL",
+     "date": "SEP 19",
+     "labelStatus": "newtickets",
+     "status": "tickets",
+     "url": "https://vip.porsimanananoestoy.com/event/omar-courtz-por-si-manana-no-estoy-3xmr8f",
+     "venue": "Kia Center"
+    },
+    "usa|AUG 19|SAN JOSE, CA": {
+     "city": "SAN JOSE, CA",
+     "date": "AUG 19",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "SAP Center"
+    },
+    "usa|AUG 21|INGLEWOOD, CA": {
+     "city": "INGLEWOOD, CA",
+     "date": "AUG 21",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "KIA FORUM"
+    },
+    "usa|AUG 23|SAN DIEGO, CA": {
+     "city": "SAN DIEGO, CA",
+     "date": "AUG 23",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Viejas Arena"
+    },
+    "usa|AUG 27|HOUSTON, TX": {
+     "city": "HOUSTON, TX",
+     "date": "AUG 27",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Toyota Center"
+    },
+    "usa|AUG 28|IRVING, TX": {
+     "city": "IRVING, TX",
+     "date": "AUG 28",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Toyota Music Factory"
+    },
+    "usa|AUG 30|ATLANTA, GA": {
+     "city": "ATLANTA, GA",
+     "date": "AUG 30",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Gas South Arena"
+    },
+    "usa|OCT 01|SAN JUAN, PR": {
+     "city": "SAN JUAN, PR",
+     "date": "OCT 01",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Coliseo de Puerto Rico"
+    },
+    "usa|OCT 02|SAN JUAN, PR": {
+     "city": "SAN JUAN, PR",
+     "date": "OCT 02",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Coliseo de Puerto Rico"
+    },
+    "usa|OCT 03|SAN JUAN, PR": {
+     "city": "SAN JUAN, PR",
+     "date": "OCT 03",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Coliseo de Puerto Rico"
+    },
+    "usa|SEP 02|BALTIMORE, MD": {
+     "city": "BALTIMORE, MD",
+     "date": "SEP 02",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "CFG Arena"
+    },
+    "usa|SEP 05|CHICAGO, IL": {
+     "city": "CHICAGO, IL",
+     "date": "SEP 05",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "United Center"
+    },
+    "usa|SEP 08|BROOKLYN, NY": {
+     "city": "BROOKLYN, NY",
+     "date": "SEP 08",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Barclays Center"
+    },
+    "usa|SEP 09|BROOKLYN, NY": {
+     "city": "BROOKLYN, NY",
+     "date": "SEP 09",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Barclays Center"
+    },
+    "usa|SEP 11|MIAMI, FL": {
+     "city": "MIAMI, FL",
+     "date": "SEP 11",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Kaseya Center"
+    },
+    "usa|SEP 12|MIAMI, FL": {
+     "city": "MIAMI, FL",
+     "date": "SEP 12",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Kaseya Center"
+    },
+    "usa|SEP 13|ORLANDO, FL": {
+     "city": "ORLANDO, FL",
+     "date": "SEP 13",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Kia Center"
+    },
+    "usa|SEP 16|BOSTON, MA": {
+     "city": "BOSTON, MA",
+     "date": "SEP 16",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Agganis Arena"
+    },
+    "usa|SEP 17|READING, PA": {
+     "city": "READING, PA",
+     "date": "SEP 17",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Santander Arena"
+    },
+    "usa|SEP 19|ORLANDO, FL": {
+     "city": "ORLANDO, FL",
+     "date": "SEP 19",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Kia Center"
+    },
+    "usa|SEP 24|SAN JUAN, PR": {
+     "city": "SAN JUAN, PR",
+     "date": "SEP 24",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Coliseo de Puerto Rico"
+    },
+    "usa|SEP 25|SAN JUAN, PR": {
+     "city": "SAN JUAN, PR",
+     "date": "SEP 25",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Coliseo de Puerto Rico"
+    },
+    "usa|SEP 26|SAN JUAN, PR": {
+     "city": "SAN JUAN, PR",
+     "date": "SEP 26",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Coliseo de Puerto Rico"
+    },
+    "usa|SEP 27|SAN JUAN, PR": {
+     "city": "SAN JUAN, PR",
+     "date": "SEP 27",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Coliseo de Puerto Rico"
+    }
+   },
+   "fails": 0,
+   "imgs": [
+    "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
+    "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
+   ],
+   "last_try": 1797836807.6515164,
+   "seen": [],
+   "text": [
+    " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
+    "(((ousi))) | 2026 rimas music",
+    "2026 rimas music | first access",
+    "be the first to hear new music, exclusive drops, and everything | coming next. straight to your inbox.",
+    "coming next. straight to your inbox. | subscribe",
+    "del world tour | se el primero en enterarte de nuevas fechas, venta de boletos, nuevas ciudades y anuncios exclusivos.",
+    "first access | be the first to hear new music, exclusive drops, and everything",
+    "latam | usa",
+    "noticias | del world tour",
+    "omar courtz tour dates | fechas, ciudades y tickets oficiales | primera musa",
+    "por si manana no estoy | latam",
+    "primera musa | por si manana no estoy",
+    "se el primero en enterarte de nuevas fechas, venta de boletos, nuevas  | quiero recibir noticias",
+    "subscribe | suscribete para recibir",
+    "suscribete para recibir | noticias",
+    "usa | (((ousi)))"
+   ],
+   "warned": false
+  },
+  "Ticketplate": {
+   "baseline": true,
+   "fails": 0,
+   "last_try": 1797836820.846788,
+   "seen": [],
+   "warned": false
+  },
+  "Tienda VIP oficial (Ousi Pass)": {
+   "baseline": true,
+   "fails": 0,
+   "last_try": 1797836807.9142032,
+   "seen": [],
+   "warned": false
+  }
+ },
+ "stats": {
+  "cycles": 1
+ }
+}
