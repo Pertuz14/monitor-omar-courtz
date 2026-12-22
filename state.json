@@ -1,51 +1,54 @@
 {
  "changes": [],
- "digest": [],
+ "digest": [
+  "Omar Courtz: Tras cuatro sold out en el Movistar Arena anuncia su regreso a la Argentina - CZ Comunicación → https://news.google.com/rss/articles/CBMixAFBVV95cUxOamV2ejU4WklNNjNKeXZ1d3FTaU1LQXlBdUZfMVdwOGNpS0xBTHU4bW81Rk9jSk42VVloN0E1dndFZVF1X3JZNzBVVjhCZEdKY0dzNGVKczlQcUMzaVpabXdvTmU4YnhEMl9OZlRpaVJ1eUNFZ1dmTDVkUGxzMTZjNkZSWFh0cnFVMUV1YndCcmdLZjZLQ21yLWIyd0o4eGx4RlRrUkdIc210eHdtdU1HbkptSTNsal9GUnRYUDkzMVlfTkpS?oc=5"
+ ],
  "heartbeat": "2026-12-22",
  "sources": {
   "Bandsintown": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957114.4208364,
+   "last_try": 1797958945.2980833,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957484.3408606,
+   "last_try": 1797959314.5575368,
    "seen": [
     "omar courtz anuncia dos nuevos conciertos en colombia para 2027: fechas y venta de boletas - noticias rcn",
     "omar courtz en monterrey en 2027: cuando inicia la venta de boletos para su concierto? - postamx",
-    "omar courtz en palacio de los deportes cdmx: fecha, preventa y precios - publimetro mexico"
+    "omar courtz en palacio de los deportes cdmx: fecha, preventa y precios - publimetro mexico",
+    "omar courtz: tras cuatro sold out en el movistar arena anuncia su regreso a la argentina - cz comunicacion"
    ],
    "warned": false
   },
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957596.1110733,
+   "last_try": 1797959304.8574846,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957598.890974,
+   "last_try": 1797959307.764029,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957592.3838172,
+   "last_try": 1797959301.2386138,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957606.951317,
+   "last_try": 1797959314.0026646,
    "seen": [],
    "warned": false
   },
@@ -350,7 +353,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797957677.941333,
+   "last_try": 1797959296.9198754,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -375,21 +378,21 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957602.3795898,
+   "last_try": 1797959311.18139,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797957588.1790402,
+   "last_try": 1797959297.07106,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 140,
-  "fast": 417
+  "cycles": 154,
+  "fast": 456
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
