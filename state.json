@@ -15,7 +15,7 @@
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797959925.7377205,
+   "last_try": 1797960536.6260242,
    "seen": [
     "omar courtz anuncia dos nuevos conciertos en colombia para 2027: fechas y venta de boletas - noticias rcn",
     "omar courtz en monterrey en 2027: cuando inicia la venta de boletos para su concierto? - postamx",
@@ -27,28 +27,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797960406.7076738,
+   "last_try": 1797960647.5194352,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797960409.4532127,
+   "last_try": 1797960650.2890007,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797960403.044284,
+   "last_try": 1797960643.8929121,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797960415.5526302,
+   "last_try": 1797960656.4621577,
    "seen": [],
    "warned": false
   },
@@ -106,7 +106,15 @@
     "latam|JAN 15|CDMX, MÉXICO": {
      "city": "CDMX, MÉXICO",
      "date": "JAN 15",
-     "labelStatus": "newtickets",
+     "labelStatus": "lowtickets",
+     "status": "tickets",
+     "url": "https://www.ticketmaster.com.mx/event/1400658BC7CFBA06",
+     "venue": "Palacio de los Deportes"
+    },
+    "latam|JAN 16|CDMX, MÉXICO": {
+     "city": "CDMX, MÉXICO",
+     "date": "JAN 16",
+     "labelStatus": "newdate",
      "status": "tickets",
      "url": "https://www.ticketmaster.com.mx/event/1400658BC7CFBA06",
      "venue": "Palacio de los Deportes"
@@ -114,7 +122,7 @@
     "latam|JAN 22|MONTERREY, MÉXICO": {
      "city": "MONTERREY, MÉXICO",
      "date": "JAN 22",
-     "labelStatus": "newtickets",
+     "labelStatus": "lowtickets",
      "status": "tickets",
      "url": "https://www.superboletos.com/landing-evento/VI0j9p2-UCpwMSqiMNkkLg",
      "venue": "Arena Monterrey"
@@ -361,7 +369,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797960458.8367596,
+   "last_try": 1797960699.533302,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -386,21 +394,21 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797960412.7964299,
+   "last_try": 1797960653.7605264,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797960399.0035741,
+   "last_try": 1797960639.7363896,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 163,
-  "fast": 485
+  "cycles": 165,
+  "fast": 491
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
