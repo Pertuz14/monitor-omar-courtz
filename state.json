@@ -10,15 +10,15 @@
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 0,
-   "last_try": 1797967461.4355412,
+   "fails": 1,
+   "last_try": 1797972327.735376,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797967829.825344,
+   "last_try": 1797972085.5198388,
    "seen": [
     "omar courtz anuncia dos nuevos conciertos en colombia para 2027: fechas y venta de boletas - noticias rcn",
     "omar courtz confirma segundo concierto en chile: fecha, precios y entradas para su show en santander arena - fmdos la radio de los dos",
@@ -33,28 +33,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797967820.861453,
+   "last_try": 1797972317.3873198,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797967823.4930851,
+   "last_try": 1797972320.2045326,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797967817.2275157,
+   "last_try": 1797972313.6942787,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797967829.4070964,
+   "last_try": 1797972327.3048563,
    "seen": [],
    "warned": false
   },
@@ -64,6 +64,13 @@
     "latam|APR 06|SANTIAGO, CHILE": {
      "city": "SANTIAGO, CHILE",
      "date": "APR 06",
+     "labelStatus": "soldout",
+     "status": "soldout",
+     "venue": "Santander Arena"
+    },
+    "latam|APR 07|SANTIAGO, CHILE": {
+     "city": "SANTIAGO, CHILE",
+     "date": "APR 07",
      "labelStatus": "newtickets",
      "status": "tickets",
      "url": "https://www.puntoticket.com/omar-courtz",
@@ -136,7 +143,7 @@
      "date": "JAN 23",
      "labelStatus": "newdate",
      "status": "tickets",
-     "url": "https://www.superboletos.com/landing-evento/VI0j9p2-UCpwMSqiMNkkLg",
+     "url": "https://web2.superboletos.com/SuperBoletos/landing-evento?event_id=Iol6NI59xT4wKI7yQABNsw ",
      "venue": "Arena Monterrey"
     },
     "ousipass|SEP 05|CHICAGO, IL": {
@@ -373,7 +380,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1797967813.0014079,
+   "last_try": 1797972400.6060727,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -398,21 +405,21 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797967826.839809,
+   "last_try": 1797972323.8193364,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1797967813.2078617,
+   "last_try": 1797972309.5391014,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 224,
-  "fast": 666
+  "cycles": 261,
+  "fast": 780
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
