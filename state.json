@@ -1,7 +1,8 @@
 {
  "changes": [],
  "digest": [
-  "¡Omar Courtz abre nueva fecha en Monterrey! Esto cuestan los boletos en la Arena - PostaMx → https://news.google.com/rss/articles/CBMiwgFBVV95cUxPdThiYnQ5aEU1VVRKR3hIWl83YlBKWEphTm5BMm9tZUpCOTdVNmxLTDRDeS1EcmdTQ2VVbTVvZjNnek5RWUdCRzVKeW45UTh4YkFaa1R6bFJzTkVYUVA2ckNJVDRqV3lhNEVQVDZVeFozcEFScmdkVGc5MWh2SUg3RTVZYVZlc09DN1hCNkRiajhhZDVmanRWZUFjWW5qOS11aEh6LWczUWFZYjVLaGZmYjl0cFJzdGVaaVlSOEpxWVZlUdIBxwFBVV95cUxPLW1EUmRkTWU0cTNBTTFxbW5SM04wcTlHSmotaFdNVEk0MHFKX0ZmMnlpNmNSbDhhS3daXzQtZnhUTjNOQmloZ3RuQmNmZ2U4SFlnbkROck5xYlFmX0ZlVmxWX213S3U2T0c0LW1ZLW9aVjVaZGZ6ZWF1ZmxQWjB4V3dZVTRkZ2g5U2t2TlJlXzAxZG9iQmswTWpVRnlTVDdSbHBGanh3eUx0NHZTNkowTy1Lc2tsVm9hanJudjZxcXRfUkJYVE1z?oc=5"
+  "¡Omar Courtz abre nueva fecha en Monterrey! Esto cuestan los boletos en la Arena - PostaMx → https://news.google.com/rss/articles/CBMiwgFBVV95cUxPdThiYnQ5aEU1VVRKR3hIWl83YlBKWEphTm5BMm9tZUpCOTdVNmxLTDRDeS1EcmdTQ2VVbTVvZjNnek5RWUdCRzVKeW45UTh4YkFaa1R6bFJzTkVYUVA2ckNJVDRqV3lhNEVQVDZVeFozcEFScmdkVGc5MWh2SUg3RTVZYVZlc09DN1hCNkRiajhhZDVmanRWZUFjWW5qOS11aEh6LWczUWFZYjVLaGZmYjl0cFJzdGVaaVlSOEpxWVZlUdIBxwFBVV95cUxPLW1EUmRkTWU0cTNBTTFxbW5SM04wcTlHSmotaFdNVEk0MHFKX0ZmMnlpNmNSbDhhS3daXzQtZnhUTjNOQmloZ3RuQmNmZ2U4SFlnbkROck5xYlFmX0ZlVmxWX213S3U2T0c0LW1ZLW9aVjVaZGZ6ZWF1ZmxQWjB4V3dZVTRkZ2g5U2t2TlJlXzAxZG9iQmswTWpVRnlTVDdSbHBGanh3eUx0NHZTNkowTy1Lc2tsVm9hanJudjZxcXRfUkJYVE1z?oc=5",
+  "Omar Courtz confirma segunda fecha en Chile en 2027: cuándo y cómo comprar entradas - RadioActiva 92.5 → https://news.google.com/rss/articles/CBMiugFBVV95cUxPM2RCM1FkTFZlWDN4d3VZRDhqVVBDbzBBWTExNF91d0hFQVNzeUNjQTA2YXZjb0tJQTg1NlJBeDhKOFZXZEltT21aTWN6V25ucU5pUHZIcTlDSTJud0g1eXN0S1JMX2laWlNQSWhHOERBeHphdWpTLWdHbGNLYkRIcHRvb1QxblU3QVRKS0pmT29mN3VLM3czeklGUHVwd3lXSlQ4U2RjN1hEcHE4MzZJSHB5MGx3WHlPSEHSAb8BQVVfeXFMTi1RSW52N3NJTGNzVUZZRXVIaFdaakpiaVhnWThOUHY1Tkd0bVFzUzdHZk5vbUZ5M3lFU1pqQWthUkNYTmZ1cUFQMnRzaHM3b2F2QnRlQm1xTGxYdVRyalpBeHhMaVhqUF9iR1QteWNMNUNDbWV5VXNieTlrOWl0Q1hjUWt1OElmZmRIalA3R1lPUnl1cTF6azVHRkJfSDY2RnJTVU9zYndtNkFvVDR6VC14NGVxTndOWjlqOWJVRWM?oc=5"
  ],
  "heartbeat": "2026-12-23",
  "pending": [],
@@ -9,19 +10,21 @@
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 2,
-   "last_try": 1798058556.4060571,
+   "fails": 4,
+   "last_try": 1798059828.8123937,
+   "misses": 2,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798058560.4533854,
+   "last_try": 1798059832.698861,
    "seen": [
     "omar courtz abre nueva fecha en monterrey! esto cuestan los boletos en la arena - postamx",
     "omar courtz anuncia dos nuevos conciertos en colombia para 2027: fechas y venta de boletas - noticias rcn",
     "omar courtz ciudad de mexico 2027 - entradas - karlobag.eu",
+    "omar courtz confirma segunda fecha en chile en 2027: cuando y como comprar entradas - radioactiva 92.5",
     "omar courtz confirma segundo concierto en chile: fecha, precios y entradas para su show en santander arena - fmdos la radio de los dos",
     "omar courtz en cdmx 2027: segunda fecha y boletos en palacio de los deportes - publimetro mexico",
     "omar courtz en monterrey en 2027: cuando inicia la venta de boletos para su concierto? - postamx",
@@ -34,7 +37,7 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798058975.7293906,
+   "last_try": 1798059818.8421025,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -42,7 +45,7 @@
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798058978.4169366,
+   "last_try": 1798059821.5688157,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -50,7 +53,7 @@
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798058971.7327924,
+   "last_try": 1798059815.2441683,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -58,7 +61,7 @@
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798058986.2835257,
+   "last_try": 1798059828.4103665,
    "seen": [],
    "warned": false
   },
@@ -384,7 +387,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1798058966.982208,
+   "last_try": 1798059810.9287865,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -409,22 +412,22 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798058982.0632138,
+   "last_try": 1798059825.115118,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798058967.3717349,
+   "last_try": 1798059811.1073318,
    "queue_text": false,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 262,
-  "fast": 780
+  "cycles": 269,
+  "fast": 801
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
