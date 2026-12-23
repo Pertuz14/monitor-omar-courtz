@@ -61,12 +61,14 @@ ICONS = [("⛔", "agotado", re.compile(r"agotad|sold ?out")),
                                            r"\bvip\b|general|preferencial|palco")),
          ("📅", "fechas u horas", re.compile(r"fecha|hora|puertas|apertura|enero|febrero|marzo|lunes|martes|"
                                             r"miercoles|jueves|viernes|sabado|domingo|\d{1,2}:\d{2}|\b[ap]\.?m\b"))]
+PENDING = []        # mensajes que Telegram no recibió; se reintentan en cada vuelta y se guardan en state.json
 CHANGES = []        # primeras líneas de los avisos de cambio, para el resumen diario
 
 # kind: "dates" = archivo de fechas de la página oficial; "json" = API pública de la boletera;
 #       "render" = página que hay que abrir con navegador; "rss" = Google News.
 # role: "oficial" / "ticket" (boletera: si aparece -> ¡YA!) / "info".
 # every: segundos mínimos entre revisiones (para fuentes que no necesitan ir cada 2 min).
+# quiet_fails: si no carga, no manda aviso; se cuenta en el resumen de las 8 am (fuente secundaria).
 # match: "text+links" = líneas de texto y enlaces; "links" = solo enlaces (para páginas que
 #        muestran la ciudad del visitante o repiten lo buscado).
 SOURCES = [
@@ -88,7 +90,7 @@ SOURCES = [
      "url": "https://portal.mitickera.com/shows/web-search",
      "event_url": "https://portal.mitickera.com/shop/{_id}"},
     {"name": "Bandsintown", "role": "info", "kind": "render", "pattern": PLACE, "match": "links", "every": 600,
-     "url": "https://www.bandsintown.com/es/a/15578176-omar-courtz"},
+     "quiet_fails": True, "url": "https://www.bandsintown.com/es/a/15578176-omar-courtz"},
     {"name": "Google News", "role": "info", "kind": "rss", "every": 600, "urls": [
         "https://news.google.com/rss/search?q=%22Omar+Courtz%22+(Venezuela+OR+Caracas+OR+Poliedro)+when:7d"
         "&hl=es-419&gl=VE&ceid=VE:es-419",
@@ -134,30 +136,43 @@ def clean_href(h):
     return re.sub(r"[?&]+$", "", re.sub(r"&&+", "&", h.replace("?&", "?")))
 
 
-def send(text, urgent=False, link=None):
-    """Telegram (uno o varios chats) + ntfy opcional. Devuelve True si salió por algún canal.
-    Solo el ¡YA! lleva «ENTRA AHORA»: es lo que hace sonar la alarma de MacroDroid."""
-    first = text.splitlines()[0] if text else ""
-    if "CAMBIO en" in first or "ENTRA AHORA" in first:
-        CHANGES.append(first if "ENTRA AHORA" not in first else "🚨 ¡YA! " + text.splitlines()[1][:150])
-    if DRY:
-        print("\n[DRY] " + ("URGENTE " if urgent else "") + text.replace("\n", "\n      ") + "\n", flush=True)
-        return True
-    ok = False
+def telegram(text, tries=3):
+    """True si llegó, False si Telegram falló, None si no está configurado."""
     token = os.environ.get("TELEGRAM_TOKEN")
-    for chat in filter(None, (c.strip() for c in os.environ.get("TELEGRAM_CHAT_ID", "").split(","))):
-        if not token:
-            break
+    chats = [c.strip() for c in os.environ.get("TELEGRAM_CHAT_ID", "").split(",") if c.strip()]
+    if not token or not chats:
+        return None
+    ok = False
+    for chat in chats:
         data = urllib.parse.urlencode({"chat_id": chat, "text": text[:4000],
                                        "disable_web_page_preview": "false"}).encode()
-        for _ in range(3):
+        for i in range(tries):
             try:
                 urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data, timeout=20)
                 ok = True
                 break
             except Exception as e:
                 print("Error Telegram:", e)
-                time.sleep(3)
+                if i < tries - 1:
+                    time.sleep(3)
+    return ok
+
+
+def send(text, urgent=False, link=None):
+    """Telegram (uno o varios chats) + ntfy opcional. Devuelve True si salió por algún canal.
+    Solo el ¡YA! lleva «ENTRA AHORA»: es lo que hace sonar la alarma de MacroDroid.
+    Si Telegram falla, el mensaje queda en PENDING y se reintenta en cada vuelta hasta que llegue."""
+    first = text.splitlines()[0] if text else ""
+    if "CAMBIO en" in first or "ENTRA AHORA" in first:
+        CHANGES.append(first if "ENTRA AHORA" not in first else "🚨 ¡YA! " + text.splitlines()[1][:150])
+    if DRY:
+        print("\n[DRY] " + ("URGENTE " if urgent else "") + text.replace("\n", "\n      ") + "\n", flush=True)
+        return True
+    tg = telegram(text)
+    if tg is False:
+        PENDING.append({"text": text, "at": f"{now_ccs():%d-%m %I:%M %p}"})
+        del PENDING[:-20]
+    ok = bool(tg)
     topic = os.environ.get("NTFY_TOPIC")
     if topic:
         alarm = "ENTRA AHORA" in text
@@ -181,8 +196,23 @@ def send(text, urgent=False, link=None):
 def send_go(text, link):
     """La alerta de ¡YA!: 3 veces seguidas para que suene fuerte."""
     for _ in range(3):
-        send(text, urgent=True, link=link)
+        if not send(text, urgent=True, link=link):
+            break                           # quedó pendiente: retry_pending la repite hasta que llegue
         time.sleep(0 if DRY else 2)
+
+
+def retry_pending():
+    """Reintenta lo que Telegram no recibió, primero las alarmas. Al llegar, la alarma también suena 3 veces."""
+    started = time.time()
+    for item in sorted(PENDING, key=lambda p: "ENTRA AHORA" not in p["text"]):
+        if time.time() - started > 60:      # que no frene la vigilancia
+            break
+        text = item["text"][:3900] + f"\n\n(Llegó con retraso: Telegram no respondía. Es de las {item['at']}.)"
+        if telegram(text, tries=1):
+            PENDING.remove(item)
+            for _ in range(2 if "ENTRA AHORA" in text else 0):
+                time.sleep(2)
+                telegram(text, tries=1)
 
 
 def _multipart(fields, file_field, filename, data, ctype):
@@ -359,7 +389,7 @@ def st_for(state, name):
 
 
 def mark_ok(src, st):
-    if st.get("warned"):
+    if st.get("warned") and not src.get("quiet_fails"):
         send(f"✅ {src['name']} volvió a cargar. La vigilancia sigue normal.")
     st["fails"], st["warned"] = 0, False
 
@@ -367,10 +397,16 @@ def mark_ok(src, st):
 def mark_fail(src, st, why, first_cycle):
     st["fails"] = st.get("fails", 0) + 1
     log(f"{src['name']}: NO CARGÓ ({why})")
+    if src.get("quiet_fails"):
+        st["misses"] = st.get("misses", 0) + 1
+        return
     if st["fails"] >= FAILS_BEFORE_WARNING and not st.get("warned") and not first_cycle:
         send(f"⚠️ {src['name']} lleva {st['fails']} revisiones seguidas sin cargar o bloqueando "
              f"al monitor ({why}). Mientras tanto, revísala a mano: {src['url']}")
         st["warned"] = True
+
+
+OFFICIAL_LINK = "enlace de la página oficial"
 
 
 def track(state, url, source, verify=False):
@@ -544,6 +580,8 @@ def check_tracked(context, state):
     for url, tr in list(state.get("tracked", {}).items()):
         try:
             status, text, imgs, buttons = fetch_event_page(context, url)
+            if tr["source"] != OFFICIAL_LINK:
+                watch_queue(state, tr, tr["source"], url, text)
             if status >= 400 or any(b in norm(text[:3000]) for b in BLOCK_SIGNS):
                 raise RuntimeError(f"bloqueo o error HTTP {status}")
             check_tracked_page(url, tr, text, imgs, state, buttons)
@@ -553,6 +591,9 @@ def check_tracked(context, state):
         except Exception as e:
             tr["fails"] = tr.get("fails", 0) + 1
             log(f"Evento {url}: NO CARGÓ ({str(e)[:100]})")
+            if (sale_today(state) and tr["source"] != OFFICIAL_LINK and not tr.get("warned")
+                    and (tr.get("verify") or tr["fails"] >= 2)):
+                queue_alarm(state, tr["source"], url, "no me deja abrir la página del evento (puede ser fila virtual)")
             if tr.get("verify") and not tr.get("verify_warned"):
                 tr["verify_warned"] = True
                 send(f"🟠 CAMBIO en {tr['source']} (apareció Omar Courtz, pero no pude abrir su página: puede ser "
@@ -639,7 +680,10 @@ def report_caracas(src, st, region, old, d):
     elif button_changed and status == "onsale":
         icon, summary = "📅", f"anunciaron la fecha de venta: {d.get('saleDate', '?')}"
         meaning = ("La venta abre ese día; la hora todavía no aparece. La alarma suena cuando el botón pase a "
-                   "PRE-SALE o TICKETS con enlace.")
+                   "PRE-SALE o TICKETS con enlace. "
+                   + ("Te lo recuerdo el día anterior (6 pm) y esa mañana (7 am)."
+                      if parse_sale_date(d.get("saleDate", ""), now_ccs().date())
+                      else "No entendí la fecha, así que no podré recordártela: anótala."))
     elif button_changed and status in ("presale", "tickets") and not url:
         icon, summary = "⏳", f"botón {tour_button(d, region).split(' (')[0]} visible, todavía sin enlace"
         meaning = "La venta está por abrir: ten la página a mano. La alarma suena en cuanto le pongan el enlace."
@@ -702,7 +746,7 @@ def check_dates(src, st, state):
     st["dates"] = flat
     for d in flat.values():
         if PLACE.search(norm(d.get("city"))) and d.get("url") and st["baseline"]:
-            track(state, d["url"], "enlace de la página oficial")
+            track(state, d["url"], OFFICIAL_LINK)
     if not st["baseline"]:
         st["baseline"] = True
         log(f"{src['name']}: línea base; Caracas = "
@@ -738,6 +782,89 @@ def check_dates(src, st, state):
     if others:
         send("🔔 Movimiento en otras fechas de la gira (señal de lo que puede venir para Caracas):\n"
              + "\n".join(others[:25]) + f"\n👉 {src['url']}", link=src["url"])
+
+
+# ---------------------------------------------------------------- día de la venta
+MONTHS = {"ene": 1, "jan": 1, "feb": 2, "mar": 3, "abr": 4, "apr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8,
+          "aug": 8, "sep": 9, "set": 9, "oct": 10, "nov": 11, "dic": 12, "dec": 12}
+QUEUE = re.compile(r"fila virtual|sala de espera|queue-?it|(estas|lugar|turno|puesto) en la (fila|cola)|"
+                   r"waiting room|you are (now )?in (line|the queue)")
+
+
+def parse_sale_date(text, today):
+    """«22 DIC», «DEC 22», «22 de diciembre 10 AM» → fecha (la más cercana a hoy), o None si no se entiende."""
+    t, mon = norm(text), "(" + "|".join(MONTHS) + ")"
+    a = re.search(r"\b(\d{1,2})\s*(?:de\s+)?" + mon, t)
+    b = re.search(r"\b" + mon + r"[a-z]*\.?\s*(\d{1,2})\b", t)
+    day, month = (a.group(1), a.group(2)) if a else (b.group(2), b.group(1)) if b else (None, None)
+    options = []
+    for year in (today.year - 1, today.year, today.year + 1) if day else ():
+        try:
+            options.append(datetime(year, MONTHS[month], int(day)).date())
+        except ValueError:
+            pass
+    return min(options, key=lambda d: abs((d - today).days)) if options else None
+
+
+def caracas_entry(state):
+    dates = state["sources"].get(SOURCES[0]["name"], {}).get("dates", {})
+    return next(((k.split("|")[0], d) for k, d in dates.items() if PLACE.search(norm(k))), None)
+
+
+def sale_open(state):
+    c = caracas_entry(state)
+    return bool(c and c[1].get("status") in ("presale", "tickets") and c[1].get("url"))
+
+
+def sale_today(state):
+    """Hoy es el día anunciado y la página oficial todavía no tiene el enlace de compra."""
+    return bool(state and state.get("sale_day") == now_ccs().strftime("%Y-%m-%d") and not sale_open(state))
+
+
+def sale_reminders(state):
+    """Recordatorio el día anterior (6 pm) y la mañana de la venta (7 am), según la fecha de la página oficial."""
+    c, now = caracas_entry(state), now_ccs()
+    if not c:
+        return
+    region, d = c
+    if d.get("status") == "onsale":
+        day = parse_sale_date(d.get("saleDate", ""), now.date())
+        state["sale_day"] = day.isoformat() if day else None
+    elif d.get("status") not in ("presale", "tickets"):     # sin fecha, agotado o vuelta atrás
+        state["sale_day"] = None
+    if not state.get("sale_day") or sale_open(state):
+        return
+    left = (datetime.strptime(state["sale_day"], "%Y-%m-%d").date() - now.date()).days
+    kind = "antes" if left == 1 and now.hour >= 18 else "hoy" if left == 0 and now.hour >= 7 else None
+    done = state.setdefault("reminded", [])
+    if not kind or f"{state['sale_day']}|{kind}" in done:
+        return
+    done.append(f"{state['sale_day']}|{kind}")
+    send(("⏰ MAÑANA abre la venta de Caracas" if kind == "antes" else "⏰ HOY abre la venta de Caracas")
+         + f"\n{d.get('date')} · {d.get('venue')} · botón «{tour_button(d, region)}»\n\n"
+         "La página oficial no dice la hora. Ten a mano la página, tu cuenta en la boletera y el método de pago, y el "
+         "teléfono con volumen.\nLa alarma suena cuando aparezca el enlace de compra"
+         + (", o si una boletera pone fila virtual." if kind == "hoy" else ".")
+         + f"\n👉 {TOUR_PAGE}", urgent=True, link=TOUR_PAGE)
+
+
+def queue_alarm(state, source, url, why):
+    """El día de la venta, una fila virtual también suena (una vez por boletera)."""
+    key, fired = f"{state['sale_day']}|{source}", state.setdefault("queue_fired", [])
+    if key in fired:
+        return
+    fired.append(key)
+    send_go(f"🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nHoy abre la venta de Caracas y {source} {why}.\n👉 {url}\n\n"
+            "Todavía no veo el botón de compra, pero entra tú para tomar puesto.", url)
+
+
+def watch_queue(state, holder, source, url, text):
+    """holder guarda si la página ya hablaba de «fila virtual» antes de ese día (p. ej. en su ayuda): eso no cuenta."""
+    found = bool(QUEUE.search(norm(text[:5000])))
+    if not sale_today(state):
+        holder["queue_text"] = found
+    elif found and not holder.get("queue_text"):
+        queue_alarm(state, source, url, "muestra una fila virtual")
 
 
 # ---------------------------------------------------------------- boleteras y otras fuentes
@@ -838,6 +965,8 @@ def run_source(src, state, context, first_cycle):
             check_page(src, st, "", json_events(src), state)
         else:
             status, text, links = fetch_render(context, src["url"])
+            if src["role"] == "ticket":
+                watch_queue(state, st, src["name"], src["url"], text)
             if status >= 400 or any(b in norm(text[:3000]) for b in BLOCK_SIGNS):
                 raise RuntimeError(f"bloqueo o error HTTP {status}")
             if len(text.strip()) < 80:
@@ -861,6 +990,7 @@ def fingerprint(state):
     return json.dumps({n: [s.get("seen"), s.get("dates"), s.get("warned"), s.get("fired_on"), s.get("imgs"),
                            s.get("text")] for n, s in state["sources"].items()}, sort_keys=True) + \
         str(state.get("heartbeat")) + str(len(state.get("changes", []))) + \
+        str([state.get("sale_day"), state.get("reminded"), state.get("queue_fired"), state.get("pending")]) + \
         json.dumps({u: [t["lines"], t["imgs"], t.get("warned"), t.get("fired"), t.get("buy"), t.get("verify")]
                     for u, t in state.get("tracked", {}).items()}, sort_keys=True)
 
@@ -872,8 +1002,7 @@ def heartbeat(state):
         return
     stats = state.get("stats", {})
     down = [n for n, s in state["sources"].items() if s.get("fails")]
-    dates = state["sources"].get(SOURCES[0]["name"], {}).get("dates", {})
-    caracas = next(((k.split("|")[0], d) for k, d in dates.items() if PLACE.search(norm(k))), None)
+    caracas = caracas_entry(state)
     changes = list(dict.fromkeys(state.get("changes", [])))
     day = f"{now.day}-{['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][now.month - 1]}"
     if changes:
@@ -891,6 +1020,10 @@ def heartbeat(state):
         msg += f"\nSiguiendo {len(state['tracked'])} página(s) del evento para avisarte de precios, mapa y fechas."
     if down:
         msg += "\nNo cargan ahora: " + ", ".join(down)
+    for n, s in state["sources"].items():
+        misses = s.pop("misses", 0)
+        if misses:
+            msg += f"\n{n} (secundaria) no cargó {misses} vez/veces desde el último resumen."
     if state.get("digest"):
         msg += "\n\nNoticias (sin datos de venta):\n" + "\n".join("• " + d for d in state["digest"][:8])
     send(msg)
@@ -905,6 +1038,7 @@ def main():
     state = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
     state.setdefault("sources", {})
     brand_new = not state["sources"]
+    PENDING[:] = state.get("pending", [])
     for a in sys.argv[1:]:              # python monitor.py https://...  = seguir esa página de evento a mano
         if a.startswith("http"):
             track(state, a, "agregada a mano")
@@ -926,6 +1060,7 @@ def main():
         while True:
             night = now_ccs().hour < 7
             started = time.time()
+            retry_pending()
             stats = state.setdefault("stats", {})
             if started - last_full >= (SLOW_NIGHT if night else SLOW_DAY) - 5:
                 context = browser.new_context(locale="es-VE", user_agent=UA, timezone_id="America/Caracas")
@@ -952,7 +1087,9 @@ def main():
                 stats["fast"] = stats.get("fast", 0) + 1
             state["changes"] = (state.get("changes", []) + CHANGES)[-60:]
             CHANGES.clear()
+            sale_reminders(state)
             heartbeat(state)
+            state["pending"] = list(PENDING)
             fp = fingerprint(state)
             save(state, push=fp != saved)
             saved = fp

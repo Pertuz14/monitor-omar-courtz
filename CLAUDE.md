@@ -40,7 +40,7 @@ con aviso al teléfono **solo** cuando hay un cambio importante.
 | MDTicket (mdticket.com/tienda) | Navegador | 2 min · 5 min | Igual (estaba en 2025 y no lo vigilaba la versión anterior) |
 | Ticketplate | API pública `get.ticketplate.com` (todas las páginas + destacados de VE) | 2 min · 5 min | Igual |
 | MiTickera | API pública `portal.mitickera.com/shows/web-search` | 2 min · 5 min | Igual |
-| Bandsintown | Navegador, solo enlaces de eventos | 10 min | Evento en Caracas/Venezuela → 🔔 |
+| Bandsintown | Navegador, solo enlaces de eventos | 10 min | Evento en Caracas/Venezuela → 🔔. Si no carga, no avisa: se cuenta en el resumen de las 8 am (`quiet_fails`) |
 | Google News (2 búsquedas, últimos 7 días) | RSS | 10 min | Noticia de Venezuela con datos de venta → 🔔; el resto va al resumen de las 8 am |
 
 **Vigilancia manual** (no se pueden automatizar o no conviene):
@@ -57,6 +57,13 @@ luego **Qué cambió** (`Botón: COMING SOON → REGÍSTRATE`, `ROYALTY: REF165 
   solo cuando **se puede comprar**: Caracas con botón PRE-SALE/TICKETS/OUSI PASS **con enlace** en la página
   oficial (una vez la preventa y otra la venta general), o una página de evento con **botón de compra**
   («Comprar», «Añadir al carrito», «Seleccionar asientos»…) sin «Próximamente» ni «Ventas en pausa».
+  **El día de la venta** suena también, una vez por boletera, si muestra una fila virtual o si la página del evento
+  deja de abrir (2 fallas seguidas), mientras la página oficial no tenga el enlace. Lo que ya decía «fila virtual»
+  antes de ese día (p. ej. en la ayuda) no cuenta.
+- **Si Telegram falla**, el mensaje queda en `pending` (`state.json`) y se reintenta en cada vuelta, primero las
+  alarmas, hasta que llegue; dice a qué hora era.
+- **⏰ Recordatorios** el día anterior a las 6 pm y la mañana de la venta a las 7 am. La fecha sale solo del botón
+  «VENTA …» de Caracas en la página oficial (`sale_day`); si la anuncian solo en Instagram, no hay recordatorio.
 - **Aviso importante sin alarma** (prioridad alta en ntfy): 📝 registro abierto · 📅 anunciaron la fecha de venta ·
   ⏳ botón de venta sin enlace (está por abrir) · ⛔ agotado · ⚠️ cambió fecha, recinto o etiqueta, o desapareció ·
   🟠 Omar Courtz apareció en una boletera pero sin botón de compra, con señales mezcladas o sin poder abrir la página.
@@ -96,7 +103,7 @@ enlace de compra de la página oficial), el monitor la **sigue** en cada vuelta:
 ## Archivos
 - `monitor.py`: el monitor. `python monitor.py --once --dry` hace una vuelta sin enviar nada;
   `--test-alert` manda una alerta de prueba de ¡YA!.
-- `prueba_alertas.py`: 34 pruebas sin internet que cuentan aparte las alarmas y los avisos y revisan el texto
+- `prueba_alertas.py`: 51 pruebas sin internet que cuentan aparte las alarmas y los avisos y revisan el texto
   (el caso real del 21-dic, fecha de venta, PRE-SALE sin y con enlace, boletera sin y con botón de compra,
   precios con antes → ahora, bloqueos…). Correr después de cualquier cambio: `python prueba_alertas.py`.
 - `.github/workflows/monitor.yml`: GitHub Actions. Turnos de ~5h40m en cadena: al terminar, cada turno lanza
@@ -156,3 +163,6 @@ de prueba el 21-dic: suena, habla y se apaga con bajar volumen.
   porque trataba cualquier enlace como venta. Arreglo: el botón se interpreta igual que la página
   (`createTourAction`); alarma solo con botón de compra con enlace; las boleteras se confirman abriendo la página
   del evento; todos los avisos dicen qué cambió (antes → ahora) y qué significa; resumen diario con los cambios.
+- 23-dic-2026: Bandsintown ya no manda «no carga» / «volvió a cargar» (fallaba a ratos); sus fallas salen en
+  el resumen de las 8 am. Reintento de mensajes si Telegram falla, recordatorios de la fecha de venta y alarma por
+  fila virtual ese día. 51 pruebas.

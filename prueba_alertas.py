@@ -8,7 +8,8 @@ sys.argv = [sys.argv[0], "--dry"]
 import monitor as m
 
 sent = []
-m.send = lambda text, urgent=False, link=None: sent.append(("ENTRA AHORA" in text, text, link))
+real_send = m.send
+m.send = lambda text, urgent=False, link=None: sent.append(("ENTRA AHORA" in text, text, link)) or True
 m.time.sleep = lambda s: None
 m.send_photos = lambda imgs, caption, referer=None, link=None: imgs and sent.append(
     (False, f"[{len(imgs)} imagen(es)] " + caption, link))
@@ -180,6 +181,104 @@ for _ in range(7):
     m.mark_fail(mk, st, "HTTP 403", first_cycle=False)
 check("bloqueo: 7 fallas = un solo aviso", 0, 1)
 m.mark_ok(mk, st); check("bloqueo: vuelve a cargar = aviso de recuperación", 0, 1)
+
+# Bandsintown falla a ratos: sin avisos sueltos, solo el conteo en el resumen de las 8 am; un evento sí avisa
+bt = next(s for s in m.SOURCES if s["name"] == "Bandsintown")
+st = {"seen": [], "fails": 5, "warned": True, "baseline": True}      # venía avisado con la versión anterior
+m.mark_ok(bt, st)
+for _ in range(7):
+    m.mark_fail(bt, st, "HTTP 403", first_cycle=False)
+m.mark_ok(bt, st)
+check("Bandsintown: 7 fallas y vuelve = ningún aviso", 0, 0)
+now = m.now_ccs
+m.now_ccs = lambda: now().replace(hour=9)
+hb = {"sources": {"Bandsintown": st}, "heartbeat": "2000-01-01"}
+m.heartbeat(hb)
+check("Bandsintown: sus fallas salen en el resumen de las 8 am", 0, 1, must=["Bandsintown (secundaria) no cargó 7"])
+hb["heartbeat"] = "2000-01-01"
+m.heartbeat(hb)
+check("Bandsintown: el conteo empieza de cero cada día", 0, 1, must_not=["no cargó"])
+m.now_ccs = now
+m.check_page(bt, st, "", [("Omar Courtz Poliedro de Caracas", "https://www.bandsintown.com/e/1")], S)
+check("Bandsintown: concierto en Caracas = sí avisa", 0, 1, must=["CAMBIO en Bandsintown"])
+
+# 7b. Telegram caído: la alarma queda pendiente, insiste y al llegar suena 3 veces; ningún envío real (urlopen simulado)
+import os
+patched, urlopen, dry = m.send, m.urllib.request.urlopen, m.DRY
+got, down = [], [True]
+
+
+def fake_urlopen(req, data=None, timeout=0):
+    if down[0]:
+        raise OSError("sin conexión")
+    got.append(m.urllib.parse.parse_qs(data.decode())["text"][0])
+
+
+m.send, m.DRY, m.urllib.request.urlopen = real_send, False, fake_urlopen
+os.environ.update(TELEGRAM_TOKEN="x", TELEGRAM_CHAT_ID="1")
+os.environ.pop("NTFY_TOPIC", None)
+m.send("aviso normal")
+m.send_go("🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nprueba", "https://x")
+m.retry_pending()
+a = (len(m.PENDING), len(got))
+down[0] = False
+m.retry_pending()
+b = (len(m.PENDING), len(got))
+results.append(a == (2, 0) and b == (0, 4) and all("ENTRA AHORA" in t for t in got[:3]) and "con retraso" in got[0])
+print(("OK   " if results[-1] else "FALLA") + f" Telegram caído: insiste hasta que llega, primero la alarma x3 {a} {b}")
+got.clear()
+m.send_go("🚨🚨 ¡YA! ENTRA AHORA 🚨🚨\nprueba", "https://x")
+results.append(len(got) == 3 and not m.PENDING)
+print(("OK   " if results[-1] else "FALLA") + " Telegram normal: la alarma sale 3 veces y no queda nada pendiente")
+m.send, m.DRY, m.urllib.request.urlopen = patched, dry, urlopen
+os.environ.pop("TELEGRAM_TOKEN"); os.environ.pop("TELEGRAM_CHAT_ID")
+
+# 7c. Fecha de venta: recordatorios y fila virtual ese día
+from datetime import date, datetime
+D = date(2026, 12, 23)
+results.append([m.parse_sale_date(t, D) for t in ("28 DIC", "DEC 28", "28 de diciembre 10 AM", "5 ENE", "PRONTO", "")]
+               == [date(2026, 12, 28)] * 3 + [date(2027, 1, 5), None, None])
+print(("OK   " if results[-1] else "FALLA") + " fecha de venta: se entiende en español e inglés, y enero es de 2027")
+real_now = m.now_ccs
+at = lambda *a: setattr(m, "now_ccs", lambda: datetime(*a, tzinfo=m.CARACAS))
+ccs = {"date": "FEB 19", "city": "CARACAS, VENEZUELA", "venue": "Poliedro de Caracas", "status": "onsale", "saleDate": "28 DIC"}
+V = {"sources": {off["name"]: {"dates": {"latam|FEB 19|CARACAS, VENEZUELA": ccs}}}}
+at(2026, 12, 26, 19); m.sale_reminders(V); at(2026, 12, 27, 12); m.sale_reminders(V)
+check("recordatorio: ni dos días antes ni al mediodía anterior", 0, 0)
+at(2026, 12, 27, 18); m.sale_reminders(V); m.sale_reminders(V)
+check("recordatorio: el día anterior a las 6 pm, una sola vez", 0, 1, must=["MAÑANA abre la venta de Caracas", "VENTA 28 DIC"])
+page = {"MakeTicket": {"source": "MakeTicket"}}
+m.watch_queue(V, page["MakeTicket"], "MakeTicket", "https://x", "Estás en la fila virtual")
+check("fila virtual fuera del día de venta: no suena", 0, 0)
+at(2026, 12, 28, 7); m.sale_reminders(V); m.sale_reminders(V)
+check("recordatorio: la mañana de la venta, una sola vez", 0, 1, must=["HOY abre la venta de Caracas"])
+m.watch_queue(V, page["MakeTicket"], "MakeTicket", "https://x", "Estás en la fila virtual")
+check("fila virtual: si la página ya la mencionaba antes, no suena", 0, 0)
+for _ in range(2):
+    m.watch_queue(V, {}, "Kreatickets", "https://x", "Estás en la fila virtual")
+check("fila virtual el día de venta = ¡YA! x3, una vez por boletera", 3, 0, must=["Kreatickets muestra una fila virtual"])
+
+
+def blocked(context, url):
+    raise RuntimeError("HTTP 403")
+
+
+fetch, m.fetch_event_page = m.fetch_event_page, blocked
+V["tracked"] = {"https://maketicket.online/omar": {"source": "MakeTicket", "lines": [], "imgs": [], "baseline": True, "fails": 0},
+                "https://viejo": {"source": "MDTicket", "lines": [], "imgs": [], "baseline": True, "fails": 9, "warned": True},
+                m.clean_href(REG): {"source": m.OFFICIAL_LINK, "lines": [], "imgs": [], "baseline": True, "fails": 0}}
+m.check_tracked(None, V); check("día de venta: una sola falla no suena", 0, 0)
+m.check_tracked(None, V)
+check("día de venta: la página del evento deja de abrir = ¡YA! x3 (ni el registro ni una ya bloqueada)", 3, 0,
+      must=["MakeTicket no me deja abrir"], must_not=["MDTicket", "registro"])
+ccs.update(status="tickets", url="https://x"); m.sale_reminders(V)
+results.append(not m.sale_today(V))
+print(("OK   " if results[-1] else "FALLA") + " venta ya abierta: la fila virtual no vuelve a sonar")
+ccs.update(status="soldout"); m.sale_reminders(V)
+results.append(V["sale_day"] is None)
+print(("OK   " if results[-1] else "FALLA") + " agotado: se borra el día de venta")
+sent.clear()
+m.fetch_event_page, m.now_ccs = fetch, real_now
 
 # 8. Detalles del lector
 fl = m.page_lines("ROYALTY\nREF170\n2 FECHAS DISPONIBLES")
