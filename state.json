@@ -6,14 +6,14 @@
   "Bandsintown": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032836.9867094,
+   "last_try": 1798038302.108681,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032849.7984009,
+   "last_try": 1798038314.7297397,
    "seen": [
     "omar courtz anuncia dos nuevos conciertos en colombia para 2027: fechas y venta de boletas - noticias rcn",
     "omar courtz ciudad de mexico 2027 - entradas - karlobag.eu",
@@ -29,28 +29,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032823.3987722,
+   "last_try": 1798038425.2976103,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032826.184853,
+   "last_try": 1798038427.9779506,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032819.8017108,
+   "last_try": 1798038421.5558484,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032836.6236773,
+   "last_try": 1798038434.2225227,
    "seen": [],
    "warned": false
   },
@@ -376,7 +376,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1798032815.5887406,
+   "last_try": 1798038477.3617039,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -401,21 +401,21 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032829.7020972,
+   "last_try": 1798038431.5034125,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798032815.731192,
+   "last_try": 1798038417.5151834,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 47,
-  "fast": 139
+  "cycles": 93,
+  "fast": 279
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
