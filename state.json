@@ -11,15 +11,15 @@
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 0,
-   "last_try": 1798002260.5508678,
+   "fails": 5,
+   "last_try": 1798007660.518039,
    "seen": [],
-   "warned": false
+   "warned": true
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798001959.6519966,
+   "last_try": 1798007361.6875114,
    "seen": [
     "omar courtz anuncia dos nuevos conciertos en colombia para 2027: fechas y venta de boletas - noticias rcn",
     "omar courtz ciudad de mexico 2027 - entradas - karlobag.eu",
@@ -35,28 +35,28 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798002249.4149885,
+   "last_try": 1798007649.4664338,
    "seen": [],
    "warned": false
   },
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798002252.3935797,
+   "last_try": 1798007652.4522662,
    "seen": [],
    "warned": false
   },
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798002246.26502,
+   "last_try": 1798007646.3019776,
    "seen": [],
    "warned": false
   },
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798002259.6078472,
+   "last_try": 1798007659.5679655,
    "seen": [],
    "warned": false
   },
@@ -382,7 +382,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1798002241.845311,
+   "last_try": 1798007641.8543377,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -407,21 +407,21 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798002255.3551404,
+   "last_try": 1798007655.4055824,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798002241.96806,
+   "last_try": 1798007642.0352337,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 487,
-  "fast": 1469
+  "cycles": 505,
+  "fast": 1541
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
