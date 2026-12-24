@@ -13,15 +13,15 @@
   "Bandsintown": {
    "baseline": true,
    "fails": 1,
-   "last_try": 1798071998.6025884,
-   "misses": 14,
+   "last_try": 1798079326.5142233,
+   "misses": 18,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798072000.8483572,
+   "last_try": 1798079330.577507,
    "seen": [
     "omar courtz abre nueva fecha en monterrey! esto cuestan los boletos en la arena - postamx",
     "omar courtz agota en minutos el santander arena y anuncia nueva fecha en chile: cuando es y como comprar entradas - radio corazon la numero uno",
@@ -41,7 +41,7 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798071988.5572352,
+   "last_try": 1798079316.8125668,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -49,7 +49,7 @@
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798071991.3907723,
+   "last_try": 1798079319.4245486,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -57,7 +57,7 @@
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798071985.0166833,
+   "last_try": 1798079313.075171,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -65,7 +65,7 @@
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798071998.0732768,
+   "last_try": 1798079326.0896847,
    "seen": [],
    "warned": false
   },
@@ -391,7 +391,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1798071980.5075097,
+   "last_try": 1798079373.474629,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -416,22 +416,22 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798071994.9310591,
+   "last_try": 1798079322.9416478,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798071980.6987844,
+   "last_try": 1798079308.9837031,
    "queue_text": false,
    "seen": [],
    "warned": false
   }
  },
  "stats": {
-  "cycles": 369,
-  "fast": 1101
+  "cycles": 429,
+  "fast": 1283
  },
  "tracked": {
   "http://ousioficial.com/registro-tour": {
