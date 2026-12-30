@@ -1,24 +1,21 @@
 {
  "changes": [],
- "digest": [
-  "Omar Courtz Monterrey: entradas para los conciertos - KarloBag.eu → https://news.google.com/rss/articles/CBMinAFBVV95cUxOVXpzdlFBNUZ0a1ZTTlpydE1JbWh4Um53a1d2ck9jeTVhT0tYdmRLVkM1Z2xPRWg5eWV3TkFvWUJnODgtZXFwUUtaZXZVdDRKd25fd2RBakhCRW1mT2U4UHVTRE5UZ3Z1cEFlNElmSlJ3Z1FsLTVUUmtacEd1XzBaNGU3cHNVLTBCNVl5MV95bUtXRHRDQTJ5THBqVEw?oc=5"
- ],
- "heartbeat": "2026-12-29",
+ "digest": [],
+ "heartbeat": "2026-12-30",
  "pending": [],
  "sale_day": null,
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 7,
-   "last_try": 1798631000.2902722,
-   "misses": 88,
+   "fails": 8,
+   "last_try": 1798631700.9031343,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798631004.4344573,
+   "last_try": 1798631703.2451856,
    "seen": [
     "entradas para omar courtz en calibash de los angeles - karlobag.eu",
     "omar courtz abre nueva fecha en monterrey! esto cuestan los boletos en la arena - postamx",
@@ -41,7 +38,7 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798631474.8865044,
+   "last_try": 1798631934.487388,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -49,7 +46,7 @@
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798631477.8970394,
+   "last_try": 1798631937.2571373,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -57,7 +54,7 @@
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798631471.7063274,
+   "last_try": 1798631930.9941666,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -65,7 +62,7 @@
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798631484.8120818,
+   "last_try": 1798631944.245839,
    "seen": [],
    "warned": false
   },
@@ -391,7 +388,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1798631527.0640051,
+   "last_try": 1798632016.3425407,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -416,23 +413,20 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798631481.0245295,
+   "last_try": 1798631940.792923,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798631467.1993947,
+   "last_try": 1798631926.5580304,
    "queue_text": false,
    "seen": [],
    "warned": false
   }
  },
- "stats": {
-  "cycles": 585,
-  "fast": 1831
- },
+ "stats": {},
  "tracked": {
   "http://ousioficial.com/registro-tour": {
    "baseline": true,
