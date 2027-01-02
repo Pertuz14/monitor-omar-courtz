@@ -1,22 +1,21 @@
 {
  "changes": [],
  "digest": [],
- "heartbeat": "2027-01-01",
+ "heartbeat": "2027-01-02",
  "pending": [],
  "sale_day": null,
  "sources": {
   "Bandsintown": {
    "baseline": true,
-   "fails": 2,
-   "last_try": 1798875506.218906,
-   "misses": 81,
+   "fails": 3,
+   "last_try": 1798891179.7958648,
    "seen": [],
    "warned": false
   },
   "Google News": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798875806.5222988,
+   "last_try": 1798890938.415887,
    "seen": [
     "entradas para omar courtz en calibash de los angeles - karlobag.eu",
     "omar courtz abre nueva fecha en monterrey! esto cuestan los boletos en la arena - postamx",
@@ -39,7 +38,7 @@
   "Kreatickets": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798875795.8981762,
+   "last_try": 1798891168.3913238,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -47,7 +46,7 @@
   "MDTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798875798.9469662,
+   "last_try": 1798891172.4218614,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -55,7 +54,7 @@
   "MakeTicket": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798875792.550852,
+   "last_try": 1798891165.049098,
    "queue_text": false,
    "seen": [],
    "warned": false
@@ -63,7 +62,7 @@
   "MiTickera": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798875805.622081,
+   "last_try": 1798891179.041147,
    "seen": [],
    "warned": false
   },
@@ -389,7 +388,7 @@
     "https://www.ousioficial.com/assets/portadaPSMNE.jpg",
     "https://www.ousioficial.com/tourdates/assets/BannerTour_03.webp"
    ],
-   "last_try": 1798875788.9984236,
+   "last_try": 1798891221.529207,
    "seen": [],
    "text": [
     " | omar courtz tour dates | fechas, ciudades y tickets oficiales",
@@ -414,23 +413,20 @@
   "Ticketplate": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798875802.0418026,
+   "last_try": 1798891175.4868882,
    "seen": [],
    "warned": false
   },
   "Tienda VIP oficial (Ousi Pass)": {
    "baseline": true,
    "fails": 0,
-   "last_try": 1798875789.1235416,
+   "last_try": 1798891161.5056548,
    "queue_text": false,
    "seen": [],
    "warned": false
   }
  },
- "stats": {
-  "cycles": 498,
-  "fast": 1534
- },
+ "stats": {},
  "tracked": {
   "http://ousioficial.com/registro-tour": {
    "baseline": true,
